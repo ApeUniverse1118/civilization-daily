@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>跟读室 · Shadowing</title>
+<link rel="stylesheet" href="local.css">
+</head>
+<body>
+<header><nav><a href="../index.html" class="logo" aria-label="回到跟读室首页"><svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><rect width="36" height="36" rx="12" fill="#193e34"/><path d="M8 16v4m5-10v16M18 6v24m5-18v12m5-9v6" stroke="#c3f18c" stroke-width="2.6" stroke-linecap="round"/></svg>跟读室</a><div id="nav"></div></nav></header>
+<main id="main"></main>
+<template id="lesson">
+<div class="room">
+<aside>
+<a id="up"></a>
+<h1 id="heading"></h1>
+<div id="sub" class="micro"></div>
+<section id="panel">
+<div class="row light"><span id="signal"></span><span id="position"></span></div>
+<label for="track" class="sr">播放位置</label><input type="range" min="0" max="100" step=".01" value="0" id="track">
+<div class="row controls">
+<button id="prev" aria-label="上一句" title="上一句 ←"><svg viewBox="0 0 24 24"><path d="M4 5h2v14H4z M20 5v14L8 12z"/></svg></button>
+<button id="play" aria-label="播放" title="播放或暂停 · 空格"></button>
+<button id="next" aria-label="下一句" title="下一句 →"><svg viewBox="0 0 24 24"><path d="M18 5h2v14h-2z M4 5v14l12-7z"/></svg></button>
+</div>
+<div class="row opts"><select id="mode" aria-label="跟读方式"><option value="flow">连续跟读</option><option value="loop">单句循环</option><option value="gap">句后停顿</option></select>
+<select id="speed" aria-label="倍速"><option>0.5×</option><option>0.75×</option><option selected>1×</option><option>1.25×</option><option>1.5×</option></select></div>
+<div class="row opts" id="gapbox" hidden><label for="gap">留给你跟读</label><select id="gap"><option value="auto">等长</option><option value="2">2 秒</option><option value="5">5 秒</option></select></div>
+</section>
+<div role="status" id="hint"></div>
+<details id="sources"><summary>原声来源和备用方式</summary>
+<p id="info"></p>
+<div id="choices"><button id="probe">检测原声</button><button id="online">重试原声</button><button id="local">选择同版音频</button><button id="voice">本机朗读</button></div>
+<p id="report" role="status"></p>
+<input id="localfile" hidden type="file" accept="audio/*,video/mp4">
+<p>同版文件仅在本页播放。时长一致也可能有插播差异，请试听核对。本机朗读使用设备离线语音，不能还原讲者的语气。</p>
+</details>
+<p class="desktophelp">空格 播放 / 暂停　← → 切句</p>
+</aside>
+<section class="sheet"><div class="row tools"><strong>完整原文</strong><button id="follow">定位当前句</button><button id="trans" aria-pressed="false">中文译文</button></div>
+<div id="lines" tabindex="0" aria-label="点句子从这里开始，点单词可跳转"></div></section>
+</div>
+</template>
+<script>
+const channels=[];
+
+</script><script src="personal.js"></script><script src="local.js"></script>
+</body></html>
