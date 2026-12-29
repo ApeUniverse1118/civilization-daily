@@ -5,15 +5,29 @@ const access=(()=>{
  const digest=document.getElementById('studioShell').dataset.digest;
  const encoder=new TextEncoder();
  let cached;
+ function progress(got,total){
+   const note=document.getElementById('gateStatus');
+   if(!note||!total)return;
+   const pct=Math.min(100,Math.round(got*100/total));
+   note.textContent='正在加载课程包 '+pct+'%（'+(got/1048576).toFixed(1)+' / '+(total/1048576).toFixed(1)+' MB）…';
+ }
  async function download(){
    let lastError;
-   for(let attempt=0;attempt<2;attempt++){
+   for(let attempt=0;attempt<3;attempt++){
      const controller=new AbortController();
-     const timeout=setTimeout(()=>controller.abort(),90000);
+     const timeout=setTimeout(()=>controller.abort(),120000);
      try{
        const response=await fetch('library.bin?v='+digest,{credentials:'omit',redirect:'error',signal:controller.signal});
-       if(!response.ok)throw Error();
-       const bytes=new Uint8Array(await response.arrayBuffer());
+       if(!response.ok||!response.body)throw Error();
+       const total=Number(response.headers.get('content-length'))||0;
+       const reader=response.body.getReader(),chunks=[];let got=0;
+       for(;;){
+         const {done,value}=await reader.read();
+         if(done)break;
+         chunks.push(value);got+=value.length;progress(got,total);
+       }
+       const bytes=new Uint8Array(got);let off=0;
+       for(const c of chunks){bytes.set(c,off);off+=c.length}
        if(bytes.length<32||bytes.length>16000000||bytes[0]!==83||bytes[1]!==77||bytes[2]!==49||bytes[3]!==0)throw Error();
        return bytes;
      }catch(e){lastError=e}
@@ -72,7 +86,7 @@ const access=(()=>{
      if(!/^[A-F0-9]{32}$/.test(code)){report.textContent='请检查授权码，需包含 8 组，每组 4 位。';return}
      const remember=$('trust').checked;
      submit.disabled=true;submit.textContent='正在打开课程…';report.textContent='';
-     const slowNote=setTimeout(()=>{if(submit.disabled)report.textContent='首次加载课程包（约 1 MB），请保持网络畅通…'},6000);
+     const slowNote=setTimeout(()=>{if(submit.disabled&&!report.textContent)report.textContent='首次加载课程包（约 1.1 MB），请保持网络畅通…'},6000);
      try{
        const secret=await crypto.subtle.importKey('raw',Uint8Array.from(code.match(/../g),x=>parseInt(x,16)),'AES-GCM',false,['decrypt']);
        const {library,record}=await open({secret});
