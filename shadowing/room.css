@@ -487,7 +487,7 @@ html[data-theme="dark"] .ins-kind.fact{color:#6ee787}
 .audio-check summary:hover{color:var(--ink)}
 .audio-check-body{padding:9px 0 2px}
 .audio-check-btns{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:8px}
-.audio-check-btns .mini-btn{height:26px;padding:0 10px;font-size:11.5px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink-2)}
+.audio-check-btns .mini-btn{height:26px;width:auto;padding:0 10px;font-size:11.5px;white-space:nowrap;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink-2)}
 .audio-check-btns .mini-btn:hover{color:var(--ink);border-color:var(--accent-line)}
 .audio-check-btns .mini-btn:disabled{opacity:.5;cursor:wait}
 .audio-report{line-height:1.65;color:var(--muted);overflow-wrap:anywhere}
