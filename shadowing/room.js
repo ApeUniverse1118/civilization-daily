@@ -630,6 +630,7 @@ function buildTranscript(){
   inner.append(frag);
   renderBookmarks();
   applyCnMode();
+  buildLockCues();
 }
 
 /* ---------- Search: phrase, CN, notes, cross-episode ---------- */
@@ -777,6 +778,142 @@ function usableSent(i){
   if(i<0||i>=SENTS.length)return false;
   return SENTS[i][1]-SENTS[i][0]>=0.35;
 }
+
+/* ---------- Lock-screen / notification captions (Media Session) ----------
+   Mobile browsers cannot float arbitrary HTML over other apps, so subtitles
+   ride in the system media card (lock screen / notification shade) instead.
+   The English line is split into caption-sized chunks with exact word times;
+   the Chinese line follows the official translation of each sentence. */
+const lockMedia=(()=>{try{return 'mediaSession' in navigator&&typeof MediaMetadata==='function'?navigator.mediaSession:null}catch(e){return null}})();
+const lockIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const lockLimit=lockIOS?{w:9,c:48,early:5}:{w:8,c:43,early:4};
+let LOCK_CUES=[], lockCue=-2, lockKey='', lockArt=null;
+const lockIsWord=c=>/[\p{L}\p{N}]/u.test(c);
+function lockSnap(text,pos,min){
+  const marks='，。、；：！？,;:!?';
+  const ok=p=>p>min&&p<text.length&&text[p]!==' '&&!(lockIsWord(text[p-1])&&lockIsWord(text[p]));
+  for(let d=0;d<=8;d++)for(const p of [pos-d,pos+d])if(ok(p)&&marks.includes(text[p-1]))return p;
+  for(let d=1;d<=6;d++)for(const p of [pos-d,pos+d])if(ok(p)&&!marks.includes(text[p-1])&&!marks.includes(text[p]))return p;
+  return Math.min(text.length,Math.max(min+1,pos));
+}
+function lockSlice(text,weights){
+  const total=weights.reduce((a,b)=>a+b,0);
+  if(!text||!total)return weights.map(()=>'');
+  const out=[];let acc=0,prev=0;
+  for(let i=0;i<weights.length;i++){
+    acc+=weights[i];
+    const end=i===weights.length-1?text.length:lockSnap(text,Math.round(text.length*acc/total),prev);
+    out.push(text.slice(prev,end).trim());prev=end;
+  }
+  return out;
+}
+function buildLockCues(){
+  LOCK_CUES=[];lockCue=-2;lockKey='';
+  if(!lockMedia||!LESSON)return;
+  const zh=LESSON.language==='zh', lim=lockLimit;
+  const bySeg=new Map();
+  UNITS.forEach(u=>{
+    if(u.ad||u.ns||u.e<=u.s)return;
+    const words=[];
+    for(let k=u.a;k<u.b;k++){const w=WORDS[k];if(w&&!w.fx)words.push(w)}
+    if(!words.length)return;
+    const groups=[];let g=[],len=0;
+    words.forEach((w,i)=>{
+      if(zh){
+        if(g.length&&len+w.raw.length>lim.c){groups.push(g);g=[];len=0}
+        g.push(w);len+=w.raw.length;
+        const rest=i+1<words.length?words[i+1].s-w.e:1, punct=/[，。；：、！？,.;:!?]$/.test(w.raw);
+        if(i+1<words.length&&g.length>=lim.early&&((punct&&len>=12)||rest>=0.55)){groups.push(g);g=[];len=0}
+      }else{
+        const add=(g.length?1:0)+w.raw.length;
+        if(g.length&&(g.length>=lim.w||len+add>lim.c)){groups.push(g);g=[];len=0}
+        g.push(w);len+=(g.length>1?1:0)+w.raw.length;
+        const bare=w.raw.replace(/["”’)\]}]+$/,''), punct=/[,;:.!?—–]$/.test(bare);
+        const rest=i+1<words.length?words[i+1].s-w.e:1;
+        if(i+1<words.length&&g.length>=lim.early&&((punct&&len>=20)||rest>=0.55)){groups.push(g);g=[];len=0}
+      }
+    });
+    if(g.length)groups.push(g);
+    if(!bySeg.has(u.si))bySeg.set(u.si,[]);
+    const list=bySeg.get(u.si);
+    groups.forEach(gr=>list.push({gr,sp:u.sp}));
+  });
+  bySeg.forEach((list,si)=>{
+    const cn=zh?'':(((LESSON.segments[si]||{}).cn)||'').trim();
+    const runs=[];
+    list.forEach(x=>{
+      const key=sentenceAt(x.gr[0].s);
+      if(!runs.length||runs[runs.length-1].key!==key)runs.push({key,items:[]});
+      runs[runs.length-1].items.push(x);
+    });
+    const dur=gr=>Math.max(0.15,gr[gr.length-1].e-gr[0].s);
+    const runCn=zh?runs.map(()=>''):lockSlice(cn,runs.map(b=>Math.max(0.15,b.items.reduce((n,x)=>n+dur(x.gr),0))));
+    runs.forEach((b,bi)=>{
+      const parts=zh?b.items.map(()=>''):lockSlice(runCn[bi],b.items.map(x=>dur(x.gr)));
+      b.items.forEach((x,i)=>{
+        const gr=x.gr;
+        LOCK_CUES.push({s:Math.max(0,gr[0].s-0.12),main:gr.map(w=>w.raw).join(zh?'':' '),sub:zh?(LESSON.speakers[x.sp]||'一席'):(parts[i]||'')});
+      });
+    });
+  });
+  LOCK_CUES.sort((a,b)=>a.s-b.s);
+}
+function lockCueAt(t){
+  let lo=0,hi=LOCK_CUES.length-1,ans=-1;
+  while(lo<=hi){const m=(lo+hi)>>1;if(LOCK_CUES[m].s<=t+0.05){ans=m;lo=m+1}else hi=m-1}
+  return ans;
+}
+function lockLabel(){
+  const n=String(pageNumber>0?pageNumber:1).padStart(2,'0');
+  const title=(LESSON&&LESSON.title)||'';
+  return epPrefix(channel.id)+n+' · '+(title.length>42?title.slice(0,41)+'…':title);
+}
+function lockArtwork(){
+  if(lockArt!==null)return lockArt;
+  try{
+    const c=document.createElement('canvas');c.width=c.height=256;
+    const x=c.getContext('2d');
+    const bg=channel.id==='machine-gods'?'#193e34':(channel.id==='chinese-speeches'?'#8a3b12':'#b3261e');
+    const fg=channel.id==='machine-gods'?'#c3f18c':(channel.id==='chinese-speeches'?'#ffe2c2':'#ffe1dc');
+    x.fillStyle=bg;x.fillRect(0,0,256,256);
+    x.fillStyle=fg;x.textAlign='center';x.textBaseline='middle';
+    const font='"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif';
+    const label=channel.code||'S';
+    x.font='700 '+(label.length>1?80:108)+'px '+font;
+    x.fillText(label,128,112);
+    x.globalAlpha=.82;x.font='600 22px '+font;x.fillText('SHADOWING',128,196);
+    lockArt=c.toDataURL('image/png');
+  }catch(e){lockArt=''}
+  return lockArt;
+}
+function lockPlaceholder(){
+  return {title:((LESSON&&LESSON.title)||'').slice(0,48),artist:channel.name,album:lockLabel()};
+}
+function lockApply(o){
+  if(!lockMedia)return;
+  const key=o.title+'\n'+o.artist+'\n'+o.album;
+  if(key===lockKey)return;
+  try{
+    const art=lockArtwork();
+    let meta;
+    if(art){try{meta=new MediaMetadata({title:o.title,artist:o.artist,album:o.album,artwork:[{src:art,sizes:'256x256',type:'image/png'}]})}catch(e){meta=null}}
+    if(!meta)meta=new MediaMetadata({title:o.title,artist:o.artist,album:o.album});
+    lockMedia.metadata=meta;lockKey=key;
+  }catch(e){}
+}
+function lockPrepare(){
+  lockCue=-2;lockKey='';
+  if(lockMedia&&LESSON)lockApply(lockPlaceholder());
+}
+function lockCaption(t,force){
+  if(!lockMedia||!LOCK_CUES.length)return;
+  const idx=lockCueAt(t);
+  if(!force&&idx===lockCue)return;
+  lockCue=idx;
+  const cue=idx>=0?LOCK_CUES[idx]:null;
+  if(cue)lockApply({title:cue.main,artist:cue.sub||channel.name,album:lockLabel()});
+  else lockApply(lockPlaceholder());
+}
 function nextUsable(i){
   for(let k=i+1;k<SENTS.length;k++)if(usableSent(k))return k;
   return -1;
@@ -818,6 +955,7 @@ function updateUI(force){
   const t=audio.currentTime;
   updateProgress();
   if(!force&&audio.paused)return;
+  lockCaption(t,force);
   const idx=findWord(t);
   const live=idx>=0&&t<=PLAY_WORDS[idx].e+0.35?idx:-1;
   if(live!==activeWord){
@@ -902,6 +1040,11 @@ function tick(){
 }
 requestAnimationFrame(tick);
 audio.addEventListener('play',renderPlayBtn);
+audio.addEventListener('play',()=>{
+  if(!lockMedia||db.lockTip||!window.matchMedia||!matchMedia('(pointer:coarse)').matches)return;
+  db.lockTip=true;save();
+  toast('锁屏字幕已开启：最小化后在通知栏 / 锁屏查看当前句');
+});
 audio.addEventListener('pause',renderPlayBtn);
 audio.addEventListener('timeupdate',()=>{state.pos=audio.currentTime;save()});
 audio.addEventListener('seeked',()=>{focusSent=sentenceAt(audio.currentTime);updateUI(true)});
@@ -1032,6 +1175,7 @@ function loadEpisode(id){
   setSpeed(SPEEDS.includes(Number(state.speed))?Number(state.speed):1);
   syncModeBtns();syncP2ModeBtns();updateAB();renderBookmarks();renderPlayBtn();
   transcript.scrollTop=0;
+  lockPrepare();
 }
 
 /* 路由启动时按需加载，避免首页预加载音频 */
@@ -1399,6 +1543,7 @@ function syncEpisodeHash(epId){
 }
 function esc(s){return escapeHtml(String(s==null?'':s))}
 
+if(!lockMedia&&$('lockHint'))$('lockHint').hidden=true;
 syncP2ModeBtns();
 viewHome.classList.add('hidden');
 viewChannel.classList.add('hidden');
