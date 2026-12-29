@@ -270,34 +270,11 @@ function render(){
  bindImport();personal(main,$('notice'));
 }
 async function startPage(){
- const id=new URLSearchParams(location.search).get('episode');
- let library,problem='';
- try{library=await studyShelf.read()}
- catch(e){problem='个人跟读库未能打开，可重新导入或使用普通播放。'}
- if(library?.expired){
-   render();
-   const parent=$('extras')||main;
-   const notice=document.createElement('p');
-   notice.textContent='跟读材料版本已更新，请重新导入配套备份。';
-   parent.append(notice);studyShelf.forgetControl(parent);
-   window.addEventListener('hashchange',render);
+ const params=new URLSearchParams(location.search);
+ if(params.get('listen')!=='1'){
+   await access.start(params.get('episode'));
    return;
  }
- if(id&&library){
-   try{if(await studyShelf.mount(library,id))return}
-   catch(e){
-     console.error('Personal player unavailable',e.name);
-     if(!document.getElementById('lesson')){
-       const restart=document.createElement('a');
-       restart.href='index.html';restart.textContent='播放器未能启动，返回个人跟读库';
-       document.body.replaceChildren(restart);
-       return;
-     }
-     problem='完整版加载失败，请刷新重试。';
-   }
- }
  window.addEventListener('hashchange',render);render();
- if(!id&&library&&!location.hash)studyShelf.links(main,library);
- if(problem&&($('hint')||$('notice')))($('hint')||$('notice')).textContent=problem;
 }
 startPage();

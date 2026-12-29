@@ -5,9 +5,10 @@ const studyShelf=(()=>{
   const tableNames=['LESSONS','CHINESE_SPEECHES','CURATED','INSIGHTS'];
   const shell=document.getElementById('studioShell');
   const key='personal-v1';
+  const accessKey='personal-access-v1';
   const status='当前浏览器 · 个人跟读库';
   const mismatch='备份版本不匹配。请使用对应版本的 WorkBuddy 网页备份，或选择「仅本次载入」。';
-  function storage(action,raw){
+  function storage(action,raw,storeKey=key){
     return new Promise((resolve,reject)=>{
       const open=indexedDB.open('shadowing-library',1);
       open.onupgradeneeded=()=>open.result.createObjectStore('materials');
@@ -17,13 +18,30 @@ const studyShelf=(()=>{
         try{
           const tx=db.transaction('materials',action==='get'?'readonly':'readwrite');
           const store=tx.objectStore('materials');
-          const req=action==='put'?store.put(raw,key):action==='delete'?store.delete(key):store.get(key);
+          const req=action==='put'?store.put(raw,storeKey):action==='delete'?store.delete(storeKey):store.get(storeKey);
           tx.oncomplete=()=>resolve(req.result);
           tx.onabort=()=>reject(tx.error);
         }catch(e){reject(e)}
         finally{db.close()}
       };
     });
+  }
+  const timed=(p,ms=2500)=>Promise.race([p,new Promise((_,reject)=>setTimeout(()=>reject(Error('读取超时')),ms))]);
+  // Saved device authorization: CryptoKey + encrypted package bytes (or legacy plain text).
+  async function saved(){
+    const record=await timed(storage('get',undefined,accessKey));
+    if(record)return record;
+    const legacy=await timed(storage('get',undefined,key));
+    return legacy||undefined;
+  }
+  function save(record){
+    return storage('put',record,accessKey);
+  }
+  async function forgetAccess(){
+    await storage('delete',undefined,accessKey);
+    await storage('delete',undefined,key);
+    localStorage.removeItem('shadowing-shelf-change');
+    localStorage.setItem('shadowing-shelf-change',String(Date.now()));
   }
   function extract(text){
     const lines=text.split(/\r?\n/);
@@ -47,7 +65,7 @@ const studyShelf=(()=>{
   }
   async function read(){
     // A blocked or disabled storage provider must never prevent normal playback.
-    const raw=await Promise.race([storage('get'),new Promise((_,reject)=>setTimeout(()=>reject(Error('读取超时')),2500))]);
+    const raw=await timed(storage('get'));
     if(!raw)return;
     try{return await verify(raw)}catch{return {expired:true}}
   }
@@ -81,9 +99,7 @@ const studyShelf=(()=>{
     button.onclick=async()=>{
       if(!confirm('从此浏览器移除已导入的原文、译文和注解？原始文件、练习进度和笔记会保留。'))return;
       try{
-        await storage('delete');
-        localStorage.removeItem('shadowing-shelf-change');
-        localStorage.setItem('shadowing-shelf-change',String(Date.now()));
+        await forgetAccess();
       }catch(e){
         try{if(await storage('get'))throw e}
         catch{button.textContent='移除失败，请重试';return}
@@ -103,6 +119,10 @@ const studyShelf=(()=>{
       a.href='index.html?episode='+r.id;a.textContent=r.title;
       section.append(a);
     }
+    const signOut=document.createElement('button');
+    signOut.type='button';signOut.id='accessSignOut';signOut.textContent='退出授权';
+    signOut.onclick=()=>{if(typeof access!=='undefined'&&access.lock)access.lock()};
+    section.append(signOut);
     forgetControl(section);parent.prepend(section);
   }
   // Match the rounding repair in scripts/timing.py for the three Chinese talks.
@@ -146,12 +166,15 @@ const studyShelf=(()=>{
     const shelf=document.createElement('div');
     shelf.id='savedShelf';
     const home=document.createElement('a');home.href='index.html';home.textContent=status+' ↗';
-    shelf.append(home);forgetControl(shelf);
+    const signOut=document.createElement('button');
+    signOut.type='button';signOut.id='accessSignOut';signOut.textContent='退出授权';
+    signOut.onclick=()=>{if(typeof access!=='undefined'&&access.lock)access.lock()};
+    shelf.append(home,signOut);forgetControl(shelf);
     document.getElementById('epSource').after(shelf);
     startStudio({episode,channel,playlist,terms,insight:library.insights[id]},true);
     return true;
   }
   window.addEventListener('storage',e=>{if(e.key==='shadowing-shelf-change'||e.key===null)location.reload()});
   window.addEventListener('pageshow',e=>{if(e.persisted&&document.getElementById('forgetShelf'))location.reload()});
-  return {choose,read,mount,links,forgetControl};
+  return {choose,read,mount,links,forgetControl,saved,save,verify,forgetAccess};
 })();
