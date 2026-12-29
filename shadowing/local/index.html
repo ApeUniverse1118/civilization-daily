@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#f5f5f7">
 <title>跟读室 · Shadowing</title>
-<link rel="stylesheet" href="local.css?v=3">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data: 'self'; media-src https: blob:; frame-src https://www.npr.org; form-action 'none'; base-uri 'none'">
+<link id="basicStyle" rel="stylesheet" href="local.css?v=4">
 </head>
 <body>
 <header><nav><a href="../index.html" class="logo" aria-label="回到跟读室首页"><svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><rect width="36" height="36" rx="12" fill="#193e34"/><path d="M8 16v4m5-10v16M18 6v24m5-18v12m5-9v6" stroke="#c3f18c" stroke-width="2.6" stroke-linecap="round"/></svg>跟读室</a><div id="nav"></div></nav></header>
@@ -43,8 +45,222 @@
 <div id="lines" tabindex="0" aria-label="点句子从这里开始，点单词可跳转"></div></section>
 </div>
 </template>
-<script>
-const channels=[];
+<template id="studioShell" data-digest="8dc37c291e0de401947b50ebb7d9faeed2dd50e51f18498c52ec02515d005c8e">
+<section aria-label="频道选择首页" class="page-view" id="viewHome">
+  <div class="shell">
+    <div class="site-top">
+      <div class="site-wordmark"><span class="en">Shadowing</span><span class="cn">跟读室</span></div>
+      <button aria-label="切换深浅色" class="icon-btn" id="homeThemeBtn" title="切换深浅色" type="button"></button>
+    </div>
+    <div class="hero"><h1>今天，跟谁读？</h1><p>选择一段原声，听一句，跟着说。</p></div>
+    <div id="continueHost"></div>
+    <div class="ch-grid" id="chGrid"></div>
+    <div class="home-foot">原声跟读 · 无需登录 · 支持逐词同步与中英对照</div>
+  </div>
+</section>
+<section aria-label="频道内容列表" class="page-view hidden" id="viewChannel">
+  <div class="shell">
+    <div class="ch-page-head">
+      <button class="ch-back" id="chBackHome" type="button">← 全部频道</button>
+      <div class="ch-title-row" id="chTitleRow"></div>
+      <div class="ch-meta-row" id="chMetaRow"></div>
+    </div>
+    <div id="chToolbarHost"></div>
+    <div id="chListHost"></div>
+  </div>
+</section>
+<div class="app page-view hidden" id="viewPractice">
+  <header class="topbar">
+    <div class="brand"><button class="nav-back" id="backToChannelBtn" title="返回频道列表" type="button">← 频道</button>
+      <div class="brand-mark">MG</div>
+      <div>
+        <div class="brand-title">Machine Gods</div>
+        <div class="brand-sub">NPR 科技播客 · 精听 · 表达 · 认知</div>
+      </div>
+    </div>
+    <div class="top-actions"><button aria-label="返回首页" class="icon-btn nav-home" id="navHomeBtn" title="返回首页" type="button">⌂</button>
+      <select aria-label="选择节目" class="ep-select" id="epSelect"></select>
+      <button aria-label="切换深浅色" class="icon-btn" id="themeBtn" title="切换深浅色"></button>
+      <button aria-label="练习工具" class="icon-btn mobile-only" id="toolsBtn" title="练习工具">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+    </div>
+  </header>
+  <nav aria-label="学习模块" class="module-bar" id="moduleBar">
+    <div aria-label="学习模块" class="mod-tabs" role="tablist">
+    <button aria-selected="true" class="mod-btn on" data-mod="listen" role="tab" type="button">跟读</button>
+    <button aria-selected="false" class="mod-btn" data-mod="expressions" role="tab" type="button">表达</button>
+    <button aria-selected="false" class="mod-btn" data-mod="insights" role="tab" type="button">认知</button>
+    </div>
+  </nav>
 
-</script><script src="episodes.js"></script><script src="personal.js?v=3"></script><script src="practice.js"></script><script src="../audio-check.js"></script><script src="local.js?v=3"></script>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="episode-card">
+        <div class="ep-badge" id="epBadge">EPISODE</div>
+        <h1 id="epTitle">Loading…</h1>
+        <div class="ep-meta" id="epMeta"></div>
+        <a class="source-link" href="#" id="epSource" rel="noopener" target="_blank">查看 NPR 原页 ↗</a>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">练习模式</div>
+        <div class="mode-grid">
+          <button class="mode-btn" id="loopSentBtn"><span class="dot"></span>单句循环</button>
+          <button class="mode-btn" id="shadowBtn"><span class="dot"></span>跟读停顿</button>
+          <button class="mode-btn on" id="followBtn"><span class="dot"></span>自动滚动</button>
+          <button class="mode-btn" id="maskBtn"><span class="dot"></span>逐词显示</button>
+          <button class="mode-btn on" id="cnBtn"><span class="dot"></span>中文释义</button>
+          <button class="mode-btn on" id="notesBtn"><span class="dot"></span>文化注解</button>
+          <button class="mode-btn" id="smartGapBtn" type="button"><span class="dot"></span>智能停顿</button>
+          <button class="mode-btn" id="repeatBtn" type="button"><span class="dot"></span>每句重复</button>
+        </div>
+        <div class="sub-opts stack hidden" id="smartOpts">
+          <span class="mini-label">原句时长 ×</span><input id="smartRatio" max="2" min="0.8" step="0.1" type="range" value="1.2">
+          <b id="smartRatioVal">1.2×</b><span class="mini-label">限</span>
+          <input class="num-input" id="smartMin" max="6" min="0.5" step="0.5" type="number" value="2">
+          <span class="mini-label">–</span><input class="num-input" id="smartMax" max="15" min="1" step="0.5" type="number" value="8">
+          <span class="mini-label">秒</span>
+        </div>
+        <div class="sub-opts hidden" id="repeatOpts">
+          <span class="mini-label">循环次数</span><input id="repeatCount" max="5" min="2" step="1" type="range" value="2">
+          <b id="repeatCountVal">2 次</b>
+        </div>
+        <div class="sub-opts hidden" id="shadowOpts">
+          <span>停顿</span>
+          <input id="shadowGap" max="8" min="1" step="0.5" type="range" value="5">
+          <b id="shadowGapVal">5.0s</b>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">A-B 区间复读</div>
+        <div class="ab-row">
+          <button class="small-btn" id="setA">设为 A</button>
+          <button class="small-btn" id="setB">设为 B</button>
+          <button class="small-btn" id="clearAB">清除</button>
+        </div>
+        <div class="hint" id="abInfo">设定起止点后，音频会在区间内循环</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">播放语速</div>
+        <div class="speed-row" id="speedRow"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">文本搜索 <span id="searchCount"></span></div>
+        <div class="search-wrap">
+          <input autocomplete="off" id="searchInput" placeholder="搜索单词或短语…" type="search">
+        </div>
+        <div class="search-results hidden" id="searchResults"></div>
+        <div class="hidden" id="searchNav">
+          <button id="searchPrev">← 上一处</button>
+          <button id="searchNext">下一处 →</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">收藏段落 <span id="bmCount"></span></div>
+        <div class="bm-list" id="bookmarkList"></div>
+      </div>
+
+      <div class="panel shortcuts">
+        <kbd>Space</kbd> 播放/暂停 · <kbd>←</kbd><kbd>→</kbd> 快退/快进 5s<br>
+        <kbd>[</kbd><kbd>]</kbd> 调速 · <kbd>A</kbd><kbd>B</kbd> 设复读点 · <kbd>S</kbd> 收藏当前段<br>
+        点击任意单词即可从该处播放
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="player" id="player">
+        <div aria-label="播放进度" class="progress" id="progress">
+          <div class="progress-track">
+            <div class="progress-buffered" id="progressBuffered"></div>
+            <div class="progress-ab" id="progressAB"></div>
+            <div class="progress-played" id="progressPlayed"></div>
+            <div class="progress-thumb" id="progressThumb"></div>
+          </div>
+        </div>
+        <div class="player-row">
+          <div class="controls">
+            <button class="ctrl-btn" id="back5" title="后退 5 秒">↺5</button>
+            <button aria-label="播放 / 暂停" class="play-btn" id="playBtn" title="播放 / 暂停"></button>
+            <button class="ctrl-btn" id="fwd5" title="前进 5 秒">5↻</button>
+          </div>
+          <div class="time-info"><span id="curTime">00:00</span><span class="slash">/</span><span id="totTime">00:00</span></div>
+          <div class="now-word" id="nowWord">点击任意单词跳转播放</div>
+          <div class="player-extra">
+            <button class="mini-btn on" id="speedMini">1.0×</button>
+            <button class="mini-btn" id="loopMini" title="单句循环">🔁</button>
+            <button class="mini-btn" id="shadowMini" title="跟读停顿">⏸</button>
+            <button class="mini-btn" id="maskMini" title="逐词显示">👁</button>
+          </div>
+        </div>
+        <div class="shadow-status hidden" id="shadowStatus"></div>
+        <details class="audio-check" id="audioCheck">
+          <summary>音频检测与备用方式</summary>
+          <div class="audio-check-body">
+            <div class="audio-check-btns">
+              <button class="mini-btn" id="audioProbeBtn" type="button">试听检测 · 两段各 3 秒</button>
+              <button class="mini-btn" id="audioLocalBtn" type="button">选择同版本地音频</button>
+              <button class="mini-btn hidden" id="audioAltBtn" type="button">切换备用来源</button>
+              <input accept="audio/*" hidden id="audioLocalFile" type="file">
+            </div>
+            <div class="audio-report" id="audioReport" role="status">当前来源：官方稳定直链（Simplecast 规范地址）。</div>
+          </div>
+        </details>
+      </div>
+
+      <div class="mod-view" id="viewListen">
+      <div class="transcript-head">
+        <span class="thead-label">完整原文</span>
+        <button id="jumpActive">回到当前句 ↓</button>
+      </div>
+      <div class="transcript" id="transcript">
+        <div class="transcript-inner" id="transcriptInner"></div>
+      </div>
+      </div>
+
+      <div class="mod-view hidden" id="viewExpressions">
+        <div class="mod-wrap">
+          <div class="mod-head"><div><h2 class="mod-title">地道表达库</h2>
+            <p class="mod-sub">汇总十期节目全部文化注解，按使用场景分类，保留原声出处与实用案例。</p></div>
+            <span class="badge" id="expCount"></span></div>
+          <div class="exp-toolbar">
+            <input class="exp-search" id="expSearch" placeholder="搜索表达、中文、文化背景或例句…" type="search">
+          </div>
+          <div class="pill-row" id="expScenes" style="margin-bottom:14px"></div>
+          <div class="exp-grid" id="expGrid"></div>
+        </div>
+      </div>
+
+      <div class="mod-view hidden" id="viewInsights">
+        <div class="mod-wrap">
+          <div class="mod-head"><div><h2 class="mod-title">AI 科技认知</h2>
+            <p class="mod-sub">每期 8 个结构化分析视角 + 个人判断笔记；严格区分证据等级，每条附可回听的原音时间锚点。</p></div>
+            <span class="badge" id="insEpBadge"></span></div>
+          <div class="ins-tabs" id="insTabs"></div>
+          <div class="ins-legend" id="insLegend">
+            <span class="ins-kind fact" title="与本期原音/字幕逐句核对一致，可点时间锚点回听">已核实事实</span>
+            <span class="ins-kind view" title="节目中主持人或嘉宾明确表达的判断/预测">原始观点</span>
+            <span class="ins-kind infer" title="基于节目信息做的结构化延展，非节目原话，需自行验证">AI 推论</span>
+            <span>· 点击 ↗ 时间码可立即跳转回听</span>
+          </div>
+          <div id="insBody"></div>
+        </div>
+      </div>
+    
+
+</main>
+  </div>
+</div>
+<div class="scrim" id="scrim"></div>
+<div class="toast" id="toast"></div>
+<audio id="audio" playsinline preload="metadata"></audio>
+
+</template>
+<script src="episodes.js"></script><script src="personal.js?v=4"></script><script src="practice.js?v=4"></script>
+<script src="../audio-check.js"></script><script src="../room.js?v=4"></script>
+<script src="studio.js?v=4"></script><script src="local.js?v=4"></script>
 </body></html>

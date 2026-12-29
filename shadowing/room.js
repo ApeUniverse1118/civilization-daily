@@ -1,6 +1,5 @@
-(function(){
 'use strict';
-const {episode,channel,playlist,terms,insight}=JSON.parse(document.getElementById('episodeData').textContent);
+function startStudio({episode,channel,playlist,terms,insight},personalMode=false){
 const pageNumber=playlist.findIndex(x=>x.id===episode.id)+1;
 const LESSONS=channel.id==='machine-gods'?[episode]:[];
 const CHINESE_SPEECHES=channel.id==='chinese-speeches'?[episode]:[];
@@ -420,7 +419,7 @@ $('loopMini').addEventListener('click',toggleLoop);
 $('shadowBtn').addEventListener('click',toggleShadow);
 $('shadowMini').addEventListener('click',toggleShadow);
 $('followBtn').addEventListener('click',()=>{follow=!follow;state.follow=follow;save();syncModeBtns();if(follow&&activeSeg>=0)scrollToSeg(activeSeg)});
-function toggleMask(){mask=!mask;syncModeBtns();toast(mask?'渐显听写已开启：已播单词自动显现':'渐显听写已关闭')}
+function toggleMask(){mask=!mask;syncModeBtns();toast(mask?'逐词显示已开启：已播单词自动显现':'逐词显示已关闭')}
 $('maskBtn').addEventListener('click',toggleMask);
 $('maskMini').addEventListener('click',toggleMask);
 $('shadowGap').value=gap;
@@ -894,7 +893,7 @@ $('notesBtn').addEventListener('click',()=>{
 });
 
 document.addEventListener('keydown',e=>{
-  if(/INPUT|TEXTAREA/.test(document.activeElement.tagName))return;
+  if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;
   if(e.code==='Space'){e.preventDefault();togglePlay()}
   else if(e.key==='ArrowLeft'){e.preventDefault();seek(audio.currentTime-5,!audio.paused)}
   else if(e.key==='ArrowRight'){e.preventDefault();seek(audio.currentTime+5,!audio.paused)}
@@ -1373,10 +1372,11 @@ viewChannel.classList.add('hidden');
 viewPractice.classList.remove('hidden');
 loadEpisode(episode.id);
 setModule('listen');
-$('backToChannelBtn').onclick=()=>location.href='../index.html#'+episode.id;
-$('navHomeBtn').onclick=()=>location.href='../../index.html';
+$('backToChannelBtn').onclick=()=>location.href=(personalMode?'../'+channel.slug+'/':'../')+'index.html#'+episode.id;
+$('navHomeBtn').onclick=()=>location.href=personalMode?'../index.html':'../../index.html';
 sel.replaceChildren(...playlist.map((ep,i)=>new Option(epPrefix(channel.id)+String(i+1).padStart(2,'0')+' · '+ep.title.slice(0,40), ep.id)));
 sel.value=episode.id;
-sel.onchange=()=>{if(playlist.some(x=>x.id===sel.value))location.href='../'+sel.value+'/index.html'};
+sel.onchange=()=>{if(playlist.some(x=>x.id===sel.value))location.href=personalMode?'index.html?episode='+sel.value:'../'+sel.value+'/index.html'};
 window.addEventListener('pagehide',()=>{if(audio.readyState&&Number.isFinite(audio.currentTime)&&audio.currentTime>0){state.pos=audio.currentTime;save()}});
-})();
+}
+if(document.getElementById('episodeData'))startStudio(JSON.parse(document.getElementById('episodeData').textContent));

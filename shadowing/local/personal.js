@@ -1,9 +1,10 @@
 /* Read the user's existing snapshot strictly as data. Never evaluate its markup. */
 function personal(container,report,chosen=null){
  const row=document.createElement('section');
- row.innerHTML='<h2>已有 WorkBuddy 跟读材料？</h2><p>选择自己的 V35 网页备份，在这台设备读取已有的 NPR 和一席时间轴。需联网播放原声，也可以改选同版文件。离开页面后材料不会保留。</p><div class="foot"><button class="upload" id="chooseSnapshot">选择跟读网页备份</button></div><div id="privateList"></div>';
- if(chosen)row.innerHTML='<button class="upload" id="chooseSnapshot">载入同步字幕</button><div id="privateList" hidden></div>';
+ row.innerHTML='<h2>个人跟读库</h2><p>选择 WorkBuddy V35 网页备份，开启点词跳转和中英对照。导入后，原文与注解保存在当前浏览器，其他设备需单独导入。请仅在自己的设备上保存。</p><div class="foot"><button class="upload" id="chooseSnapshot">仅本次载入</button></div><div id="privateList"></div>';
+ if(chosen)row.innerHTML='<button class="upload" id="chooseSnapshot">仅本次载入</button><div id="privateList" hidden></div>';
  container.append(row);
+ studyShelf.choose(chosen?row:row.querySelector('.foot'),report,chosen);
  const file=document.createElement('input');file.type='file';file.accept='.html,.htm';
  row.querySelector('#chooseSnapshot').onclick=()=>file.click();
  file.onchange=async()=>{

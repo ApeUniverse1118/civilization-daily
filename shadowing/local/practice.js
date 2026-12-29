@@ -39,9 +39,10 @@ function setupPractice(ep,rows,suspend){
     tag.textContent='片段 '+(start+1)+' – '+end+'　·　'+clock(ep.times[start][0]/100)+' 至 '+clock(ep.times[end-1][1]/100);
   }
   extras.innerHTML='<div class="practiceLinks">'+ext(ep.transcript||ep.source,npr?'NPR 文稿':'一席原页')+'</div>'+
-    '<p class="guidance">点时间跳转，选「段后停顿」留出跟读时间。载入自己的 WorkBuddy 网页备份可看同步字幕，文件只在本机读取。</p>';
+    '<p class="guidance">选择 WorkBuddy V35 网页备份，开启完整原文和逐词跟读。仅保存在此浏览器，请在个人设备上使用。</p>';
   const links=extras.querySelector('.practiceLinks');
   personal(links,$('hint'),ep);
+  extras.prepend(links.querySelector('section'));
   if(ep.embed){
     const btn=document.createElement('button');btn.textContent='NPR 官方播放器';
     const dialog=document.createElement('dialog');dialog.className='nprDialog';
