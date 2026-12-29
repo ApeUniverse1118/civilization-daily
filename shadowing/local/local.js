@@ -70,7 +70,7 @@ function room(c,ep){
   });
   box.innerHTML=html.join('');
   const rows=box.querySelectorAll('.sentence'),speed=()=>parseFloat($('speed').value),mode=()=>$('mode').value;
-  let current=-1,point=0,len=ep.duration,media=null,kind='',blob='',bad=false;
+  let current=-1,point=0,len=ep.duration,media=null,kind='',blob='',bad=false,retried=false;
   let busy=false,playing=false,timer,delay,frame,token=0,reading,activeWord,follow=true,closed=false,stamp=0;
   const synth=window.speechSynthesis;
   const key='shadow:v1:'+c?.slug+':'+ep.id;
@@ -97,7 +97,7 @@ function room(c,ep){
     const cue=cues[i];
     let k=cue.times.length-1;
     while(k>=0&&cue.times[k]>point+.001)k--;
-    const word=(file||kind==='voice'||point>=cue.b)?null:rows[i].querySelector('[data-k="'+k+'"]');
+    const word=(file||ep.audioOnly||kind==='voice'||point>=cue.b)?null:rows[i].querySelector('[data-k="'+k+'"]');
     if(activeWord!==word){activeWord?.classList.remove('said');word?.classList.add('said');activeWord=word}
   }
   function state(on,text){
@@ -115,7 +115,7 @@ function room(c,ep){
   }
   function release(){
     pause();
-    if(media){const old=media;media=null;old.removeAttribute('src');old.load()}
+    if(media){const old=media;media=null;old.removeAttribute('src');old.load();old.remove?.()}
     if(blob){URL.revokeObjectURL(blob);blob=''}
   }
   function fail(reason){
@@ -124,7 +124,13 @@ function room(c,ep){
       msg.textContent='原线路不可用，正在尝试已核对的同版备用原声。';
       start();return;
     }
-    pause();state(false,'原声未就绪');notice(reason+' 可重试、选择同版音频或使用本机朗读。');
+    if(ep.audioOnly&&kind==='net'&&playing&&!retried&&!bad&&[2,4].includes(media?.error?.code)){
+      retried=true;release();state(true,'正在重试原声…');
+      delay=setTimeout(()=>{if(playing&&!closed){attach();start()}},1200);
+      return;
+    }
+    const recovery=ep.embed?' 可切换至「NPR 官方播放器」或重试原声。':' 可重试、打开节目原页或选择同版音频。';
+    pause();state(false,'原声未就绪');notice(reason+(ep.audioOnly?recovery:' 可重试、选择同版音频或使用本机朗读。'));
   }
   function watch(m){
     if(timer!=null)return;
@@ -149,6 +155,7 @@ function room(c,ep){
     stopTest?.();release();kind=f?'file':url===ep.audio?'net':'alt';bad=false;notice('');panel.open=false;
     len=ep.duration;
     const m=media=new Audio();m.preload='none';
+    if(ep.audioOnly){m.id='lessonMedia';m.hidden=true;panel.append(m)}
     const bind=(event,fn)=>m.addEventListener(event,()=>{if(media===m&&!closed)fn()});
     bind('loadedmetadata',()=>ready(m));
     bind('waiting',()=>{if(playing){state(true,'缓冲中…');watch(m)}});
@@ -196,6 +203,7 @@ function room(c,ep){
     stopTest?.();
     if(bad){panel.open=true;return}
     if(kind==='voice'){speak();return}
+    if(!media&&ep.audioOnly)attach();
     const m=media,n=++token;
     if(m.error){fail('请重新加载音频。');return}
     if(mode()!=='flow'&&point>=cues[current].b-.02)paint(cues[current].a,current);
@@ -224,7 +232,7 @@ function room(c,ep){
   let scrubRun=null;
   track.oninput=()=>{const t=+track.value;if(scrubRun===null){scrubRun=playing;pause()}paint(t)};
   track.onchange=()=>{if(scrubRun)start();scrubRun=null};
-  $('online').onclick=()=>{attach();start()};
+  $('online').onclick=()=>{retried=false;attach();start()};
   $('local').onclick=()=>$('localfile').click();
   $('localfile').onchange=e=>{const f=e.target.files[0];if(f)attach(f);e.target.value=''};
   synth?.getVoices();
@@ -244,7 +252,9 @@ function room(c,ep){
     if(data&&data.point>0&&data.point<len)point=data.point;
     if(data&&[.5,.75,1,1.25,1.5].includes(data.speed))$('speed').value=data.speed+'×';
   }catch{}
+  if(ep.audioOnly&&!point)point=cues[0].a;
   paint(point);attach(ep.file);
+  if(ep.audioOnly)setupPractice(ep,rows,()=>{pause();stopTest?.()});
   const flush=()=>{stopTest?.();save(true)};
   document.addEventListener('keydown',keydown);window.addEventListener('pagehide',flush);
   dispose=()=>{flush();closed=true;stopTest?.();release();document.removeEventListener('keydown',keydown);window.removeEventListener('pagehide',flush)};
@@ -255,6 +265,7 @@ function render(){
  if(location.hash==='#/personal'&&openFile?.personal){room({slug:'local',label:'本地材料',texts:openFile.source},openFile);$('up').href='#/';return}
  if(location.hash==='#/local'&&openFile){room(null,openFile);return}
  openFile=null;
+ if(typeof openPractice==='function'&&openPractice())return;
  main.innerHTML='<section class="intro"><div><a class="micro" href="../index.html">← 跟读室</a><h1>用自己的素材跟读</h1><p>同时选中一个有权使用的音频文件和一份配套字幕（SRT 或 VTT）。<br>只在本机播放，离开页面后需重新选择。</p><div class="foot"><button class="upload" id="import">选择音频和字幕</button></div><p id="notice" role="alert"></p></div></section>';
  bindImport();personal(main,$('notice'));
 }

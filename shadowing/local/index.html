@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>跟读室 · Shadowing</title>
-<link rel="stylesheet" href="local.css">
+<link rel="stylesheet" href="local.css?v=3">
 </head>
 <body>
 <header><nav><a href="../index.html" class="logo" aria-label="回到跟读室首页"><svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true"><rect width="36" height="36" rx="12" fill="#193e34"/><path d="M8 16v4m5-10v16M18 6v24m5-18v12m5-9v6" stroke="#c3f18c" stroke-width="2.6" stroke-linecap="round"/></svg>跟读室</a><div id="nav"></div></nav></header>
@@ -28,6 +28,7 @@
 <select id="speed" aria-label="倍速"><option>0.5×</option><option>0.75×</option><option selected>1×</option><option>1.25×</option><option>1.5×</option></select></div>
 <div class="row opts" id="gapbox" hidden><label for="gap">留给你跟读</label><select id="gap"><option value="auto">等长</option><option value="2">2 秒</option><option value="5">5 秒</option></select></div>
 </section>
+<div id="extras" hidden></div>
 <div role="status" id="hint"></div>
 <details id="sources"><summary>原声来源和备用方式</summary>
 <p id="info"></p>
@@ -38,12 +39,12 @@
 </details>
 <p class="desktophelp">空格 播放 / 暂停　← → 切句</p>
 </aside>
-<section class="sheet"><div class="row tools"><strong>完整原文</strong><button id="follow">定位当前句</button><button id="trans" aria-pressed="false">中文译文</button></div>
+<section class="sheet"><div class="row tools"><strong id="lineTitle">完整原文</strong><button id="follow">定位当前句</button><button id="trans" aria-pressed="false">中文译文</button></div>
 <div id="lines" tabindex="0" aria-label="点句子从这里开始，点单词可跳转"></div></section>
 </div>
 </template>
 <script>
 const channels=[];
 
-</script><script src="personal.js"></script><script src="../audio-check.js"></script><script src="local.js?v=2"></script>
+</script><script src="episodes.js"></script><script src="personal.js?v=3"></script><script src="practice.js"></script><script src="../audio-check.js"></script><script src="local.js?v=3"></script>
 </body></html>

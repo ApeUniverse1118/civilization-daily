@@ -112,3 +112,29 @@ aside h1{font-size:clamp(21px,2.2vw,30px);letter-spacing:-.035em;line-height:1.2
 
 #probe:disabled{opacity:.55;cursor:wait}
 #report:not(:empty){padding:10px;border-left:3px solid var(--green);background:#e5efdf;color:var(--ink);border-radius:5px}
+.practiceLinks{display:flex;gap:7px 13px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.practiceLinks a,.practiceLinks button{font-size:13px;color:var(--green);font-weight:600}
+.practiceLinks a:hover,.practiceLinks button:hover{text-decoration:underline}
+.practiceLinks .upload{padding:5px 10px}
+.practiceLinks .upload:hover{color:white}
+.guidance,.nprDialog p{font-size:13px;line-height:1.7;margin:10px 0}
+.nprDialog{color:var(--ink);width:min(720px,96%);border:0;border-radius:18px;padding:20px}
+.nprDialog::backdrop{background:#0b2d24aa}
+.nprDialog iframe{border:0}
+.timeline .sourceText{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+.timeline .sentence{display:flex;gap:12px;align-items:center;padding:13px 14px;background:#f7f9f6;border-radius:11px;color:var(--green);font:15px/1.4 ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+.timeline .sentence:hover{background:#e2efdd}
+.timeline .sentence.active{background:var(--green);color:white}
+.timeline .sentence span:hover{text-decoration:none}
+.timeline .part,.timeline .seconds{opacity:.78;font-size:12px}
+.timeline .length{flex:1;height:4px;background:#70998238;border-radius:6px}
+.timeline .length i{display:block;height:100%;background:#86af8c;border-radius:6px}
+.timeline .active i{background:var(--acid)}
+.timeline .byline{margin:4px 0 10px;font-size:12px}
+@media(max-width:740px){
+ .timeline .sourceText{grid-template-columns:1fr 1fr;gap:6px}
+ .timeline .sentence{gap:6px;padding:12px 8px;font-size:14px}
+ .timeline .part{display:none}
+ .practiceLinks{margin-top:5px}
+ .guidance{font-size:12px;line-height:1.45;margin:5px 0}
+}

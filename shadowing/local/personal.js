@@ -1,7 +1,8 @@
 /* Read the user's existing snapshot strictly as data. Never evaluate its markup. */
-function personal(container,report){
+function personal(container,report,chosen=null){
  const row=document.createElement('section');
  row.innerHTML='<h2>已有 WorkBuddy 跟读材料？</h2><p>选择自己的 V35 网页备份，在这台设备读取已有的 NPR 和一席时间轴。需联网播放原声，也可以改选同版文件。离开页面后材料不会保留。</p><div class="foot"><button class="upload" id="chooseSnapshot">选择跟读网页备份</button></div><div id="privateList"></div>';
+ if(chosen)row.innerHTML='<button class="upload" id="chooseSnapshot">载入同步字幕</button><div id="privateList" hidden></div>';
  container.append(row);
  const file=document.createElement('input');file.type='file';file.accept='.html,.htm';
  row.querySelector('#chooseSnapshot').onclick=()=>file.click();
@@ -36,10 +37,15 @@ function personal(container,report){
            return [ep.speakers[s.sp]||'',s.cn||'',!!s.ad,parts];
          });
          const base=zh?'https://www.yixi.tv/':'https://machinegods.fm/transcripts/';
-         all.push({groups,title:String(ep.title),duration:ep.duration,source:base,audio:src.href,personal:true,zh});
+         all.push({id:ep.id,groups,title:String(ep.title),duration:ep.duration,source:base,audio:src.href,personal:true,zh});
        }
      }
      if(!all.length)throw Error('没有识别出支持的原声和时间轴。');
+     if(chosen){
+       const ep=all.find(item=>item.id===chosen.id&&item.audio===chosen.audio);
+       if(!ep){report.textContent='备份里没有这期的同版音频，请核对备份。';return}
+       openFile=ep;location.hash='/personal';return;
+     }
      for(const ep of all){
        const btn=document.createElement('button');
        btn.type='button';btn.className='item';btn.style.width='100%';btn.style.textAlign='left';
