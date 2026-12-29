@@ -31,7 +31,7 @@
 <div role="status" id="hint"></div>
 <details id="sources"><summary>原声来源和备用方式</summary>
 <p id="info"></p>
-<div id="choices"><button id="probe">检测原声</button><button id="online">重试原声</button><button id="local">选择同版音频</button><button id="voice">本机朗读</button></div>
+<div id="choices"><button id="probe">试听检测 · 两段各 3 秒</button><button id="online">重试原声</button><button id="local">选择同版音频</button><button id="voice">本机朗读</button></div>
 <p id="report" role="status"></p>
 <input id="localfile" hidden type="file" accept="audio/*,video/mp4">
 <p>同版文件仅在本页播放。时长一致也可能有插播差异，请试听核对。本机朗读使用设备离线语音，不能还原讲者的语气。</p>
@@ -45,5 +45,5 @@
 <script>
 const channels=[];
 
-</script><script src="personal.js"></script><script src="local.js"></script>
+</script><script src="personal.js"></script><script src="../audio-check.js"></script><script src="local.js?v=2"></script>
 </body></html>

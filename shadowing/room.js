@@ -194,12 +194,9 @@ function showAudioError(msg,canRetry){
   });
 }
 function hideAudioError(){const el=$('audioAlert');if(el)el.classList.add('hidden')}
-let audioLocalUrl=null,audioAutoRetry=0,audioAltOn=false,audioCheckSeq=0;
+let audioLocalUrl=null,audioAutoRetry=0,audioAltOn=false,stopProbe=null;
 function audioLimitMs(){
-  if(!LESSON)return 10000;
-  if(LESSON.language==='zh')return 18000;
-  if(LESSON.channelId==='english-speeches')return 45000;
-  return 10000;
+  return LESSON?.channelId==='english-speeches'?45000:audioCheck.limit;
 }
 function audioSourceName(){
   if(audioLocalUrl)return '本地同版文件（仅本页使用）';
@@ -232,13 +229,14 @@ audio.addEventListener('loadedmetadata',()=>{audioAutoRetry=0;});
 $('audioAltBtn').addEventListener('click',()=>{
   if(!LESSON||!LESSON.backupAudioUrl)return;
   if(audioLocalUrl){URL.revokeObjectURL(audioLocalUrl);audioLocalUrl=null}
-  audioAltOn=true;audio.src=LESSON.backupAudioUrl;audio.load();
+  stopProbe?.();audioAltOn=true;audio.src=LESSON.backupAudioUrl;audio.load();
   audioReport('已切换至已核验的备用来源。','ok');
 });
 $('audioLocalBtn').addEventListener('click',()=>$('audioLocalFile').click());
 $('audioLocalFile').addEventListener('change',e=>{
   const f=e.target.files&&e.target.files[0];e.target.value='';
   if(!f)return;
+  stopProbe?.();
   if(audioLocalUrl)URL.revokeObjectURL(audioLocalUrl);
   const keep=audio.currentTime;
   audioLocalUrl=URL.createObjectURL(f);audioAltOn=false;
@@ -259,44 +257,17 @@ $('audioLocalFile').addEventListener('change',e=>{
   });
 });
 $('audioProbeBtn').addEventListener('click',()=>{
-  const seq=++audioCheckSeq,btn=$('audioProbeBtn'),src=audioLocalUrl||(audioAltOn&&LESSON.backupAudioUrl)||LESSON.audio;
-  const host=new URL(src,location.href).hostname,t0=performance.now();
-  const limit=audioLimitMs();
-  btn.disabled=true;audioReport('正在检测音频加载、时长与中段跳转，最多 '+Math.round(limit/1000)+' 秒…','warn');
-  const test=document.createElement('audio'),timer=setTimeout(()=>{
-    if(seq!==audioCheckSeq)return;
-    btn.disabled=false;test.removeAttribute('src');test.load();
-    audioReport('检测超时（>'+Math.round(limit/1000)+' 秒）：'+host+' 响应缓慢，请重试、切换网络或选择同版本地音频。','warn');
-  },limit);
-  const done=(msg,kind)=>{
-    clearTimeout(timer);btn.disabled=false;
-    test.onerror=test.onloadedmetadata=test.onseeked=null;
-    test.removeAttribute('src');test.load();
-    audioReport(msg,kind);
-  };
-  test.onerror=()=>{
-    if(seq!==audioCheckSeq)return;
-    done('检测失败：'+host+' 无法加载（错误码 '+(test.error?test.error.code:'未知')+'），可重新加载或选择同版本地音频。','warn');
-  };
-  test.onloadedmetadata=()=>{
-    if(seq!==audioCheckSeq)return;
-    const d=test.duration,ms=Math.round(performance.now()-t0),delta=Math.abs(d-LESSON.duration);
-    if(!isFinite(d)||d<=0){done('未读到有效音频时长，请重新加载。','warn');return}
-    if(delta>3){
-      done('音频 '+fmt(d)+' 与字幕 '+fmt(LESSON.duration)+' 相差 '+Math.round(delta)+' 秒，可能是不同剪辑版本，已暂停同步。','warn');
-      return;
-    }
-    let seekDone=false;
-    const seekTimer=setTimeout(()=>{if(!seekDone)done('时长 '+fmt(d)+'（'+ms+' ms）正常，但中段跳转超时，进度条拖动可能受限。','warn')},4000);
-    test.onseeked=()=>{
-      if(seq!==audioCheckSeq)return;
-      seekDone=true;clearTimeout(seekTimer);
-      done('来源 '+host+' · '+audioSourceName()+' · 加载 '+ms+' ms · 时长 '+fmt(d)+'（与字幕差 '+delta.toFixed(1)+'s）· 中段跳转正常','ok');
-    };
-    try{test.currentTime=d/2}catch(err){clearTimeout(seekTimer);done('时长 '+fmt(d)+' 正常，但中段跳转不可用。','warn')}
-  };
-  test.preload='metadata';test.src=src;test.load();
+  if(stopProbe){stopProbe();return}
+  if(!LESSON)return;
+  cancelShadow(false);audio.pause();
+  stopProbe=audioCheck.run({
+    src:audioLocalUrl||(audioAltOn&&LESSON.backupAudioUrl)||LESSON.audio,
+    duration:LESSON.duration,first:LESSON.segments[0].s[0]/100,button:$('audioProbeBtn'),
+    report(text,kind){audioReport(text,kind);if(kind)stopProbe=null}
+  });
 });
+audio.addEventListener('play',()=>stopProbe?.());
+window.addEventListener('pagehide',()=>stopProbe?.());
 audio.addEventListener('loadedmetadata',()=>{
   hideAudioError();
   if(!LESSON)return;
@@ -315,7 +286,7 @@ audio.addEventListener('waiting',()=>{
   },limit);
 });
 audio.addEventListener('playing',()=>{clearTimeout(audioRetryTimer);hideAudioError()});
-audio.addEventListener('stalled',()=>{if(audio.readyState<2)showAudioError('音频加载中断，可尝试重新加载',true)});
+audio.addEventListener('stalled',()=>{if(audio.readyState<2&&!audio.paused)showAudioError('连接较慢，正在继续缓冲。',false)});
 audio.addEventListener('ended',()=>{
   renderPlayBtn();$('shadowStatus').classList.add('hidden');
   cancelShadow(false);focusSent=-1;

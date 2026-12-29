@@ -48,38 +48,14 @@ function room(c,ep){
   $('sub').textContent=file?'本机文件 · 逐句时间轴':(ep.personal?'本机文稿':ep.date)+'　/　'+clock(ep.duration)+'　/　点词可跳转';
   $('info').innerHTML=file?'仅在此标签页使用，离开后需重新选择文件。':ext(ep.source,'节目原页')+' · '+ext(ep.audio,'打开音频')+' · '+ext(c.texts,'文稿索引');
   $('online').hidden=$('probe').hidden=file;
-  let stopTest=()=>{};
+  let stopTest=null;
   $('probe').onclick=()=>{
-    const test=new Audio(),t0=performance.now(),host=new URL(ep.audio).hostname;
-    let stage='读取音频信息',metadata='',done=false,timeout;
-    const report=$('report'),button=$('probe');
-    button.disabled=true;
-    const elapsed=()=>((performance.now()-t0)/1000).toFixed(1)+' 秒';
-    const finish=text=>{
-      if(done)return;
-      done=true;clearTimeout(timeout);button.disabled=false;
-      test.onerror=test.onloadedmetadata=test.onseeked=test.oncanplay=null;
-      test.removeAttribute('src');test.load();
-      report.textContent=host+' · '+metadata+text;
-    };
-    stopTest=()=>finish('已取消检测。');
-    report.textContent='正在检测本机连接和中段跳转，最多 12 秒…';
-    timeout=setTimeout(()=>finish(stage+'超时。可在另一个网络或浏览器打开同一音频对照。'),12000);
-    test.onerror=()=>finish(stage+'失败，浏览器错误码 '+(test.error?.code||'未知')+'。请对比上方「打开音频」是否可播。');
-    test.onloadedmetadata=()=>{
-      const d=test.duration;
-      if(!Number.isFinite(d)||!d)return finish('未读到有效时长。');
-      metadata=elapsed()+' 读到时长 '+clock(d)+'。';
-      if(Math.abs(d-ep.duration)>3)return finish('与本期相差 '+Math.round(Math.abs(d-ep.duration))+' 秒，请核对剪辑。');
-      stage='跳转到中段';
-      const check=()=>{
-        if(!test.seeking&&test.readyState>=2&&Math.abs(test.currentTime-d/2)<1)
-          finish('中段可读取，共用 '+elapsed()+'。如仍有偏移，请核对开头和结尾。');
-      };
-      test.onseeked=check;test.oncanplay=check;
-      test.currentTime=d/2;
-    };
-    test.preload='metadata';test.src=ep.audio;test.load();
+    if(stopTest){stopTest();return}
+    pause();
+    stopTest=audioCheck.run({
+      src:ep.audio,duration:ep.duration,first:cues[0].a,button:$('probe'),
+      report(text,kind){$('report').textContent=text;if(kind)stopTest=null}
+    });
   };
   const html=[];
   ep.groups.forEach(([name,cn,ad,lines])=>{
@@ -132,7 +108,7 @@ function room(c,ep){
   }
   function notice(text){msg.textContent=text;if(text){panel.open=true}}
   function pause(){
-    token++;clearTimeout(delay);clearTimeout(timer);cancelAnimationFrame(frame);busy=false;
+    token++;clearTimeout(delay);clearTimeout(timer);timer=null;cancelAnimationFrame(frame);busy=false;
     media?.pause();
     if(reading){reading=null;synth.cancel()}
     state(false,bad?'版本不符':undefined);
@@ -151,8 +127,15 @@ function room(c,ep){
     pause();state(false,'原声未就绪');notice(reason+' 可重试、选择同版音频或使用本机朗读。');
   }
   function watch(m){
-    clearTimeout(timer);
-    timer=setTimeout(()=>{if(m===media&&playing&&m.readyState<3)fail('等待音频已超过 10 秒。')},10000);
+    if(timer!=null)return;
+    const waiting=()=>m===media&&playing&&!closed&&!busy;
+    timer=setTimeout(()=>{
+      if(!waiting())return;
+      state(true,'连接较慢，继续缓冲…');
+      timer=setTimeout(()=>{
+        if(waiting())fail('原声等待超过 35 秒。');
+      },audioCheck.limit-8000);
+    },8000);
   }
   function ready(m){
     const d=m.duration;
@@ -163,13 +146,13 @@ function room(c,ep){
     len=d;m.playbackRate=speed();m.currentTime=point;paint(point,current);
   }
   function attach(f,url=ep.audio){
-    release();kind=f?'file':url===ep.audio?'net':'alt';bad=false;notice('');panel.open=false;
+    stopTest?.();release();kind=f?'file':url===ep.audio?'net':'alt';bad=false;notice('');panel.open=false;
     len=ep.duration;
     const m=media=new Audio();m.preload='none';
     const bind=(event,fn)=>m.addEventListener(event,()=>{if(media===m&&!closed)fn()});
     bind('loadedmetadata',()=>ready(m));
     bind('waiting',()=>{if(playing){state(true,'缓冲中…');watch(m)}});
-    bind('playing',()=>{if(!playing||bad){m.pause();return}clearTimeout(timer);state(true);msg.textContent='';tick()});
+    bind('playing',()=>{if(!playing||bad){m.pause();return}clearTimeout(timer);timer=null;state(true);msg.textContent='';tick()});
     bind('timeupdate',()=>{if(playing&&!busy&&!m.seeking)sync()});
     bind('ended',()=>{if(playing&&!busy){if(mode()==='loop')jump(current);else finish()}});
     bind('error',()=>{if(!bad)fail((['','请求被中断。','音频网络错误。','音频解码失败。','链接不可用或格式不支持。'][m.error?.code]||'音频打开失败。')+(f?'':'来源 '+new URL(url).hostname+'。'))});
@@ -210,6 +193,7 @@ function room(c,ep){
     state(true,'本机朗读 · 非原声');synth.speak(u);
   }
   function start(){
+    stopTest?.();
     if(bad){panel.open=true;return}
     if(kind==='voice'){speak();return}
     const m=media,n=++token;
@@ -249,7 +233,7 @@ function room(c,ep){
     release();bad=false;kind='voice';notice('');panel.open=false;jump(current);
   };
   function keydown(e){
-    if(e.target.matches('select,input,summary')||e.altKey||e.ctrlKey||e.metaKey)return;
+    if((e.code==='Space'&&e.target.matches('button:not(#play)'))||e.target.matches('select,input,summary')||e.altKey||e.ctrlKey||e.metaKey)return;
     if(e.code==='Space'||e.key==='ArrowLeft'||e.key==='ArrowRight'){
       e.preventDefault();if(e.repeat)return;
       $(e.code==='Space'?'play':e.key==='ArrowLeft'?'prev':'next').click();
@@ -261,9 +245,9 @@ function room(c,ep){
     if(data&&[.5,.75,1,1.25,1.5].includes(data.speed))$('speed').value=data.speed+'×';
   }catch{}
   paint(point);attach(ep.file);
-  const flush=()=>save(true);
+  const flush=()=>{stopTest?.();save(true)};
   document.addEventListener('keydown',keydown);window.addEventListener('pagehide',flush);
-  dispose=()=>{flush();closed=true;stopTest();release();document.removeEventListener('keydown',keydown);window.removeEventListener('pagehide',flush)};
+  dispose=()=>{flush();closed=true;stopTest?.();release();document.removeEventListener('keydown',keydown);window.removeEventListener('pagehide',flush)};
 }
 
 function render(){
