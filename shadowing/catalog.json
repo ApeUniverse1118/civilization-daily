@@ -136,7 +136,8 @@
     "duration": 584.38,
     "channel": "english-speeches",
     "speaker": "Julian Treasure",
-    "source": "https://www.ted.com/talks/julian_treasure_how_to_speak_so_that_people_want_to_listen"
+    "source": "https://www.ted.com/talks/julian_treasure_how_to_speak_so_that_people_want_to_listen",
+    "practiceUrl": "../local/index.html?episode=ted-speak"
   },
   {
     "id": "ted-body-language",
@@ -145,7 +146,8 @@
     "duration": 1246.08,
     "channel": "english-speeches",
     "speaker": "Amy Cuddy",
-    "source": "https://www.ted.com/talks/amy_cuddy_your_body_language_may_shape_who_you_are"
+    "source": "https://www.ted.com/talks/amy_cuddy_your_body_language_may_shape_who_you_are",
+    "practiceUrl": "../local/index.html?episode=ted-body-language"
   },
   {
     "id": "ted-30days",
@@ -154,7 +156,8 @@
     "duration": 190.36,
     "channel": "english-speeches",
     "speaker": "Matt Cutts",
-    "source": "https://www.ted.com/talks/matt_cutts_try_something_new_for_30_days"
+    "source": "https://www.ted.com/talks/matt_cutts_try_something_new_for_30_days",
+    "practiceUrl": "../local/index.html?episode=ted-30days"
   },
   {
     "id": "ted-vulnerability",
@@ -163,7 +166,8 @@
     "duration": 1202.79,
     "channel": "english-speeches",
     "speaker": "Brené Brown",
-    "source": "https://www.ted.com/talks/brene_brown_the_power_of_vulnerability"
+    "source": "https://www.ted.com/talks/brene_brown_the_power_of_vulnerability",
+    "practiceUrl": "../local/index.html?episode=ted-vulnerability"
   },
   {
     "id": "ted-golden-circle",

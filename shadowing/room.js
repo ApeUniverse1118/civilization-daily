@@ -1,10 +1,12 @@
 'use strict';
-function startStudio({episode,channel,playlist,terms,insight,embed=''},personalMode=false){
+function startStudio({episode,channel,playlist,terms,insight,embed='',catalog=[]},personalMode=false){
 const pageNumber=playlist.findIndex(x=>x.id===episode.id)+1;
-const LESSONS=channel.id==='machine-gods'?[episode]:[];
-const CHINESE_SPEECHES=channel.id==='chinese-speeches'?[episode]:[];
-const ENGLISH_SPEECHES=[], CHANNELS=[channel], CURATED=terms, INSIGHTS={[episode.id]:insight};
-if(!LESSONS.length&&!CHINESE_SPEECHES.length){document.getElementById('transcriptInner').textContent='课程数据未加载。';return;}
+const pool=catalog.length?catalog:[episode];
+const LESSONS=channel.id==='machine-gods'?pool:[];
+const CHINESE_SPEECHES=channel.id==='chinese-speeches'?pool:[];
+const ENGLISH_SPEECHES=channel.id==='english-speeches'?pool:[];
+const CHANNELS=[channel], CURATED=terms, INSIGHTS={[episode.id]:insight};
+if(!LESSONS.length&&!CHINESE_SPEECHES.length&&!ENGLISH_SPEECHES.length){document.getElementById('transcriptInner').textContent='课程数据未加载。';return;}
 
 const $=id=>document.getElementById(id);
 const viewHome=$('viewHome'), viewChannel=$('viewChannel'), viewPractice=$('viewPractice');
@@ -195,7 +197,7 @@ function hideAudioError(){const el=$('audioAlert');if(el)el.classList.add('hidde
 let audioLocalUrl=null,audioAutoRetry=0,audioAltOn=false,stopProbe=null;
 let audioRetryTimer2=null,audioRetryTimer3=null,audioRecovered=false;
 function audioLimitMs(){
-  return LESSON?.channelId==='english-speeches'?45000:audioCheck.limit;
+  return LESSON?.channelId==='english-speeches'?55000:audioCheck.limit;
 }
 function audioSourceName(){
   if(audioLocalUrl)return '本地同版文件（仅本页使用）';
@@ -239,18 +241,22 @@ $('audioAltBtn').addEventListener('click',()=>{
   stopProbe?.();audioAltOn=true;audio.src=LESSON.backupAudioUrl;audio.load();
   audioReport('已切换至已核验的备用来源。','ok');
 });
-if(embed&&/^https:\/\/www\.npr\.org\/player\/embed\/[a-z0-9-]+\/[a-z0-9-]+$/.test(embed)){
+const nprEmbed=embed&&/^https:\/\/www\.npr\.org\/player\/embed\/[a-z0-9-]+\/[a-z0-9-]+$/.test(embed);
+const tedEmbed=embed&&/^https:\/\/embed\.ted\.com\/talks\/[a-z0-9_-]+$/.test(embed);
+if(nprEmbed||tedEmbed){
   const host=$('audioCheck').querySelector('.audio-check-btns')||$('audioCheck');
+  const label=tedEmbed?'TED 官方播放器':'NPR 官方播放器';
   const btn=document.createElement('button');
-  btn.type='button';btn.className='mini-btn';btn.id='audioEmbedBtn';btn.textContent='NPR 官方播放器';
+  btn.type='button';btn.className='mini-btn';btn.id='audioEmbedBtn';btn.textContent=label;
   const dlg=document.createElement('dialog');dlg.className='nprDialog';
-  dlg.innerHTML='<div class="row"><strong>NPR · 官方播放器</strong><button type="button" class="mini-btn">关闭 ×</button></div><p>若无法加载，请关闭此窗口并使用原声跟读。</p>';
+  dlg.innerHTML='<div class="row"><strong>'+(tedEmbed?'TED':'NPR')+' · 官方播放器</strong><button type="button" class="mini-btn">关闭 ×</button></div><p>若原声加载缓慢，可使用官方播放器收听；关闭后继续原声跟读。</p>';
   dlg.querySelector('button').onclick=()=>dlg.close();
   dlg.onclose=()=>dlg.querySelector('iframe')?.remove();
   btn.onclick=()=>{
     audio.pause();stopProbe?.();
     const frame=document.createElement('iframe');
-    frame.src=embed;frame.title='NPR embedded audio player';frame.height=290;frame.width='100%';
+    frame.src=embed;frame.title=(tedEmbed?'TED':'NPR')+' embedded audio player';frame.height=290;frame.width='100%';
+    frame.allow='autoplay; fullscreen; encrypted-media';
     dlg.append(frame);dlg.showModal();
   };
   host.append(btn);$('audioCheck').append(dlg);
@@ -308,7 +314,9 @@ audio.addEventListener('waiting',()=>{
   clearAudioWaitTimers();
   const limit=audioLimitMs();
   audioRetryTimer=setTimeout(()=>{
-    if(audio.readyState<2&&!audio.paused)audioReport('网络连接较慢，正在缓冲原声，请稍候…','warn');
+    if(audio.readyState<2&&!audio.paused)audioReport(LESSON?.channelId==='english-speeches'
+      ?'TED 官方 CDN 缓冲较慢，请稍候；也可在「音频检测与备用方式」切换 TED 官方播放器。'
+      :'网络连接较慢，正在缓冲原声，请稍候…','warn');
   },8000);
   audioRetryTimer2=setTimeout(()=>{
     if(audio.readyState>=2||audio.paused||audioRecovered)return;
@@ -322,7 +330,7 @@ audio.addEventListener('waiting',()=>{
     audio.load();audio.play().catch(()=>{});
   },20000);
   audioRetryTimer3=setTimeout(()=>{
-    if(audio.readyState<2&&!audio.paused)audioFail('音频加载超过 '+Math.round(limit/1000)+' 秒，可重新加载、检测原声或选择同版本地音频。');
+    if(audio.readyState<2&&!audio.paused)audioFail('音频加载超过 '+Math.round(limit/1000)+' 秒，可重新加载、检测原声'+(LESSON?.channelId==='english-speeches'?'或切换 TED 官方播放器。':'或选择同版本地音频。'));
   },limit);
 });
 audio.addEventListener('playing',()=>{clearAudioWaitTimers();audioRecovered=false;hideAudioError();if($('audioReport').classList.contains('warn'))audioReport('当前来源：'+audioSourceName()+'。')});
@@ -991,8 +999,8 @@ function loadEpisode(id){
   $('shadowGap').value=gap;$('shadowGapVal').textContent=gap.toFixed(1)+'s';
   if(sel.dataset.ch!==ch.id){
     sel.innerHTML='';
-    (ch.id==='machine-gods'?pool:pool.slice().sort((a,b)=>speechNum(a)-speechNum(b))).forEach((l,i)=>{const o=document.createElement('option');o.value=l.id;
-      o.textContent=epPrefix(ch.id)+String(ch.id==='machine-gods'?i+1:speechNum(l)).padStart(2,'0')+' · '+(l.title.length>26?l.title.slice(0,26)+'…':l.title);sel.append(o)});
+    pool.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).forEach((l,i)=>{const o=document.createElement('option');o.value=l.id;
+      o.textContent=epPrefix(ch.id)+String(i+1).padStart(2,'0')+' · '+(l.title.length>26?l.title.slice(0,26)+'…':l.title);sel.append(o)});
     sel.dataset.ch=ch.id;
   }
   sel.value=ep.id;
@@ -1383,7 +1391,7 @@ function renderInsights(){
 const CH_BY_ID={};CHANNELS.forEach(c=>CH_BY_ID[c.id]=c);let ACTIVE_CH='machine-gods';
 let chQuery='', chSort='new', chDuration='all';
 function channelItems(ch){return ch.id==='machine-gods'?LESSONS:(ch.id==='chinese-speeches'?CHINESE_SPEECHES:(ch.id==='english-speeches'?ENGLISH_SPEECHES:(ch.items||[])))}
-function speechNum(ep){const a=(ep.channelId==='english-speeches'?ENGLISH_SPEECHES:CHINESE_SPEECHES).slice().sort((x,y)=>String(y.date||'').localeCompare(String(x.date||'')));return a.indexOf(ep)+1}
+function speechNum(ep){const a=(channelItems(CH_BY_ID[epChannelOf(ep.id)])||[]).slice().sort((x,y)=>String(y.date||'').localeCompare(String(x.date||'')));return a.indexOf(ep)+1}
 function epPrefix(chId){return chId==='machine-gods'?'EP':(chId==='english-speeches'?'TED':'SP')}
 function syncEpisodeHash(epId){
   const want='#/'+(ACTIVE_CH||'machine-gods')+'/'+epId;
@@ -1398,7 +1406,7 @@ viewPractice.classList.remove('hidden');
 loadEpisode(episode.id);
 $('backToChannelBtn').onclick=()=>location.href=(personalMode?'../'+channel.slug+'/':'../')+'index.html#'+episode.id;
 $('navHomeBtn').onclick=()=>location.href=personalMode?'../index.html':'../../index.html';
-sel.replaceChildren(...playlist.map((ep,i)=>new Option(epPrefix(channel.id)+String(i+1).padStart(2,'0')+' · '+ep.title.slice(0,40), ep.id)));
+sel.replaceChildren(...playlist.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).map((ep,i)=>new Option(epPrefix(channel.id)+String(i+1).padStart(2,'0')+' · '+ep.title.slice(0,40), ep.id)));
 sel.value=episode.id;
 sel.onchange=()=>{if(playlist.some(x=>x.id===sel.value))location.href=personalMode?'index.html?episode='+sel.value:'../'+sel.value+'/index.html'};
 window.addEventListener('pagehide',()=>{if(audio.readyState&&Number.isFinite(audio.currentTime)&&audio.currentTime>0){state.pos=audio.currentTime;save()}});

@@ -3,8 +3,8 @@
 function openPractice(){
   const id=new URLSearchParams(location.search).get('episode');
   if(!id||!Object.hasOwn(practiceLibrary,id))return false;
-  const record=practiceLibrary[id],zh=record.channel==='chinese-speeches';
-  const label=zh?'中文演讲':'Machine Gods',slug=zh?'chinese':'machine-gods';
+  const record=practiceLibrary[id],zh=record.channel==='chinese-speeches',en=record.channel==='english-speeches';
+  const label=zh?'中文演讲':(en?'英文演讲':'Machine Gods'),slug=zh?'chinese':(en?'english':'machine-gods');
   const ep={...record,audioOnly:true,audio:record.link,zh,groups:[]};
   for(const [i,[a,b]] of record.times.entries()){
     if(i%12===0)ep.groups.push(['',null,false,[]]);
@@ -16,17 +16,17 @@ function openPractice(){
   return true;
 }
 function setupPractice(ep,rows,suspend){
-  const npr=ep.channel==='machine-gods';
+  const npr=ep.channel==='machine-gods',en=ep.channel==='english-speeches';
   const extras=$('extras'),lines=$('lines');
   extras.hidden=false;
-  $('sub').textContent=(npr?'NPR':'一席')+' · '+ep.speaker;
+  $('sub').textContent=(npr?'NPR':(en?'TED':'一席'))+' · '+ep.speaker;
   $('lineTitle').textContent='跟读片段 · '+rows.length;
   $('mode').options[1].textContent='片段循环';
   $('mode').options[2].textContent='段后停顿';
   $('follow').textContent='定位当前片段';
   $('voice').hidden=true;
   $('lines').setAttribute('aria-label','按开始时间选择跟读片段');
-  $('info').innerHTML=ext(ep.source,'节目原页')+' · '+ext(ep.audio,'直接打开原声');
+  $('info').innerHTML=ext(ep.source,en?'TED 原页':'节目原页')+' · '+ext(ep.audio,'直接打开原声');
   $('sources').lastElementChild.textContent='只在本机播放。同版文件应与时间轴使用相同剪辑。';
   lines.classList.add('timeline');
   for(const [i,row] of rows.entries()){
@@ -38,15 +38,15 @@ function setupPractice(ep,rows,suspend){
     const start=i*12,end=Math.min(start+12,rows.length);
     tag.textContent='片段 '+(start+1)+' – '+end+'　·　'+clock(ep.times[start][0]/100)+' 至 '+clock(ep.times[end-1][1]/100);
   }
-  extras.innerHTML='<div class="practiceLinks">'+ext(ep.transcript||ep.source,npr?'NPR 文稿':'一席原页')+'</div>'+
+  extras.innerHTML='<div class="practiceLinks">'+ext(ep.transcript||ep.source,npr?'NPR 文稿':(en?'TED 原页':'一席原页'))+'</div>'+
     '<p class="guidance">已启用个人授权码自动解锁完整课程：输入一次授权码即可打开原文、逐词高亮与中英对照，无需选择文件。</p>';
   const links=extras.querySelector('.practiceLinks');
   personal(links,$('hint'),ep);
   extras.prepend(links.querySelector('section'));
   if(ep.embed){
-    const btn=document.createElement('button');btn.textContent='NPR 官方播放器';
+    const btn=document.createElement('button');btn.textContent=en?'TED 官方播放器':'NPR 官方播放器';
     const dialog=document.createElement('dialog');dialog.className='nprDialog';
-    dialog.innerHTML='<div class="row"><strong>NPR · 官方播放器</strong><button type="button">关闭 ×</button></div><p>若无法加载，请关闭此窗口并使用原声跟读。</p>';
+    dialog.innerHTML='<div class="row"><strong>'+(en?'TED':'NPR')+' · 官方播放器</strong><button type="button">关闭 ×</button></div><p>若无法加载，请关闭此窗口并使用原声跟读。</p>';
     dialog.querySelector('button').onclick=()=>dialog.close();
     dialog.onclose=()=>dialog.querySelector('iframe')?.remove();
     btn.onclick=()=>{

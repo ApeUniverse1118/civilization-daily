@@ -2,7 +2,7 @@
 // This page has no network API for uploading materials. Persist only the four
 // verified data tables on explicit request. Never mount the imported HTML.
 const studyShelf=(()=>{
-  const tableNames=['LESSONS','CHINESE_SPEECHES','CURATED','INSIGHTS'];
+  const tableNames=['LESSONS','CHINESE_SPEECHES','ENGLISH_SPEECHES','CURATED','INSIGHTS'];
   const shell=document.getElementById('studioShell');
   const key='personal-v1';
   const accessKey='personal-access-v1';
@@ -57,8 +57,8 @@ const studyShelf=(()=>{
     const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));
     const hex=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
     if(hex!==shell.dataset.digest)throw Error(mismatch);
-    const [en,zh,terms,insights]=raw.split('\n').map(s=>JSON.parse(s));
-    const byId=new Map(en.concat(zh).map(ep=>[ep.id,ep]));
+    const [en,zh,ted,terms,insights]=raw.split('\n').map(s=>JSON.parse(s));
+    const byId=new Map(en.concat(zh,ted).map(ep=>[ep.id,ep]));
     const list=Object.values(practiceLibrary).filter(r=>byId.get(r.id)?.audio===r.link);
     if(!list.length)throw Error(mismatch);
     return {byId,list,terms,insights};
@@ -149,11 +149,14 @@ const studyShelf=(()=>{
   async function mount(library,id){
     const record=library.list.find(r=>r.id===id);
     if(!record)return false;
-    const episode=library.byId.get(id),zh=record.channel==='chinese-speeches';
+    const episode=library.byId.get(id),zh=record.channel==='chinese-speeches',ted=record.channel==='english-speeches';
     if(zh)trim(episode);
     episode.source=record.source;
-    const channel={id:record.channel,slug:zh?'chinese':'machine-gods',name:zh?'中文演讲':'Machine Gods',code:zh?'中':'MG'};
+    const channel=zh?{id:'chinese-speeches',slug:'chinese',name:'中文演讲',code:'中'}
+      :ted?{id:'english-speeches',slug:'english',name:'英文演讲',code:'TED'}
+      :{id:'machine-gods',slug:'machine-gods',name:'Machine Gods',code:'MG'};
     const playlist=library.list.filter(r=>r.channel===channel.id).sort((a,b)=>b.date.localeCompare(a.date));
+    const catalog=playlist.map(r=>library.byId.get(r.id)).filter(Boolean);
     const words=new Set(episode.segments.flatMap(s=>(s.notes||[]).map(n=>n.term.toLowerCase())));
     const terms=Object.fromEntries(Object.entries(library.terms).filter(([k])=>words.has(k)));
     const css=document.createElement('link');css.rel='stylesheet';css.href='../room.css?v=5';
@@ -161,7 +164,7 @@ const studyShelf=(()=>{
       css.onload=resolve;css.onerror=reject;document.head.append(css);
     });
     const mediaHost=practiceLibrary?.[id]?.link&&new URL(practiceLibrary[id].link).hostname;
-    if(mediaHost&&/^(npr\.simplecastaudio\.com|alicdn\.yixi\.tv)$/.test(mediaHost)){
+    if(mediaHost&&/^(npr\.simplecastaudio\.com|alicdn\.yixi\.tv|py\.tedcdn\.com)$/.test(mediaHost)){
       const pre=document.createElement('link');pre.rel='preconnect';pre.href='https://'+mediaHost;pre.crossOrigin='anonymous';
       document.head.append(pre);
     }
@@ -176,7 +179,7 @@ const studyShelf=(()=>{
     signOut.onclick=()=>{if(typeof access!=='undefined'&&access.lock)access.lock()};
     shelf.append(home,signOut);forgetControl(shelf);
     document.getElementById('epSource').after(shelf);
-    startStudio({episode,channel,playlist,terms,insight:library.insights[id],embed:practiceLibrary?.[id]?.embed||''},true);
+    startStudio({episode,channel,playlist,catalog,terms,insight:library.insights[id],embed:practiceLibrary?.[id]?.embed||''},true);
     return true;
   }
   window.addEventListener('storage',e=>{if(e.key==='shadowing-shelf-change'||e.key===null)location.reload()});

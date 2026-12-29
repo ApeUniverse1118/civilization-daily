@@ -16,14 +16,15 @@ function personal(container,report,chosen=null){
      if(!f||f.size>16000000)throw Error('请选择小于 16 MB 的 V35 文件。');
      const lines=(await f.text()).split(/\r?\n/);
      const all=[];
-     for(const name of ['LESSONS','CHINESE_SPEECHES']){
+     for(const name of ['LESSONS','CHINESE_SPEECHES','ENGLISH_SPEECHES']){
        const line=lines.find(t=>t.startsWith('const '+name+' = '));
        if(!line)continue;
        const entries=JSON.parse(line.slice(line.indexOf('=')+1).trim().replace(/;$/,''));
        for(const ep of entries){
-         const src=new URL(ep.audio),zh=name==='CHINESE_SPEECHES';
-         if(src.protocol!=='https:'||src.hostname!==(zh?'alicdn.yixi.tv':'npr.simplecastaudio.com')||src.username||src.password||src.port||src.search)continue;
-         if(!zh&&!src.pathname.endsWith('/audio/128/default.mp3'))continue;
+         const src=new URL(ep.audio),zh=name==='CHINESE_SPEECHES',ted=name==='ENGLISH_SPEECHES';
+         const host=zh?'alicdn.yixi.tv':(ted?'py.tedcdn.com':'npr.simplecastaudio.com');
+         if(src.protocol!=='https:'||src.hostname!==host||src.username||src.password||src.port||src.search)continue;
+         if(!zh&&!ted&&!src.pathname.endsWith('/audio/128/default.mp3'))continue;
          if(!Number.isFinite(ep.duration)||ep.duration<=0||!Array.isArray(ep.segments)||!ep.segments.length)continue;
          const groups=ep.segments.map(s=>{
            if(!Array.isArray(s.s)||!s.s.length||s.s.some(t=>!Number.isFinite(t)||t<0)||!Array.isArray(s.e)||!Number.isFinite(s.e.at(-1))||typeof s.t!=='string')throw Error('时间轴格式无效。');
@@ -37,8 +38,8 @@ function personal(container,report,chosen=null){
            }
            return [ep.speakers[s.sp]||'',s.cn||'',!!s.ad,parts];
          });
-         const base=zh?'https://www.yixi.tv/':'https://machinegods.fm/transcripts/';
-         all.push({id:ep.id,groups,title:String(ep.title),duration:ep.duration,source:base,audio:src.href,personal:true,zh});
+         const base=zh?'https://www.yixi.tv/':(ted?'https://www.ted.com/talks/':'https://machinegods.fm/transcripts/');
+         all.push({id:ep.id,groups,title:String(ep.title),duration:ep.duration,source:base,audio:src.href,personal:true,zh,channelId:zh?'chinese-speeches':(ted?'english-speeches':'machine-gods')});
        }
      }
      if(!all.length)throw Error('没有识别出支持的原声和时间轴。');

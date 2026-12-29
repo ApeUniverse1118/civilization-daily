@@ -51,7 +51,7 @@ const access=(()=>{
     '<p class="accessTip">授权码仅在浏览器内使用。共用设备请取消勾选。</p>'+
     '<a id="basicReader"></a></div></section>';
    document.title='个人跟读库 · Shadowing';
-   if($('selectedTitle'))$('selectedTitle').textContent=selection?selection.title:'共 '+entries.length+' 篇 · Machine Gods 和一席中文演讲';
+   if($('selectedTitle'))$('selectedTitle').textContent=selection?selection.title:'共 '+entries.length+' 篇 · Machine Gods、中文演讲与英文演讲';
    if($('basicReader')){
      $('basicReader').href='index.html?listen=1'+(selection?'&episode='+selection.id:'');
      $('basicReader').textContent=selection?'只听原声 →':'本地音频与字幕 →';
