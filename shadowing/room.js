@@ -22,7 +22,6 @@ db.p2 = Object.assign({
 let smartGap=!!db.p2.smart.on, smartRatio=Number(db.p2.smart.ratio)||1.2;
 let smartMin=Number(db.p2.smart.min)||2, smartMax=Number(db.p2.smart.max)||8;
 let repeatOn=!!db.p2.repeat.on, repeatN=Number(db.p2.repeat.n)||2, loopRepeats=0;
-let activeModule='listen';
 function getState(id){
   if(!db.eps[id])db.eps[id]={speed:1,follow:true,bookmarks:[],pos:0,gap:5};
   const st=db.eps[id];
@@ -1003,7 +1002,7 @@ function loadEpisode(id){
   const brandMark=document.querySelector('.brand-mark'),brandTitle=document.querySelector('.brand-title'),brandSub=document.querySelector('.brand-sub');
   if(brandMark)brandMark.textContent=ch.code;
   if(brandTitle)brandTitle.textContent=ch.name;
-  if(brandSub)brandSub.textContent=ch.id==='chinese-speeches'?'一席演讲 · 表达节奏 · 停顿重音 · 故事叙述':(ch.id==='machine-gods'?'NPR 科技播客 · 精听 · 表达 · 认知':'TED 演讲 · 发音语调 · 观点表达');
+  if(brandSub)brandSub.textContent=ch.id==='chinese-speeches'?'一席演讲 · 逐词同步跟读':(ch.id==='machine-gods'?'NPR 科技播客 · 逐词同步跟读':'TED 演讲 · 逐词同步跟读');
   $('epTitle').textContent=ep.title;
   const realSpeakers=ep.speakers.filter(x=>x!=='NPR'&&x!=='音频片段');
   const who=ep.language==='zh'?realSpeakers.join(' · '):(realSpeakers.slice(0,2).join(' & ')+(realSpeakers.length>2?' 等':''));
@@ -1024,8 +1023,6 @@ function loadEpisode(id){
   applyCnMode();
   setSpeed(SPEEDS.includes(Number(state.speed))?Number(state.speed):1);
   syncModeBtns();syncP2ModeBtns();updateAB();renderBookmarks();renderPlayBtn();
-  if(activeModule==='insights'&&typeof renderInsights==='function')renderInsights();
-
   transcript.scrollTop=0;
 }
 
@@ -1078,23 +1075,8 @@ if($('repeatCount'))$('repeatCount').addEventListener('input',()=>{
   db.p2.repeat.n=repeatN;save();syncP2ModeBtns();
 });
 
-/* ---------- Module navigation ---------- */
-const MOD_NAMES={listen:'Listen',expressions:'Expressions',insights:'Insights'};
-document.querySelectorAll('.mod-btn').forEach(b=>b.addEventListener('click',()=>setModule(b.dataset.mod)));
-function setModule(m){
-  if(!MOD_NAMES[m])m='listen';
-  if(activeModule===m&&document.body.classList.contains('mod-'+m))return;
-  activeModule=m;
-  document.body.classList.remove('mod-listen','mod-expressions','mod-insights');
-  document.body.classList.add('mod-'+m);
-  document.querySelectorAll('.mod-btn').forEach(b=>{
-    const on=b.dataset.mod===m;b.classList.toggle('on',on);b.setAttribute('aria-selected',on?'true':'false');
-  });
-  document.querySelectorAll('.mod-view').forEach(v=>v.classList.toggle('hidden',v.id!=='view'+MOD_NAMES[m]));
-  audio.pause();cancelShadow(false);
-  if(m==='expressions')renderExpressions();
-  else if(m==='insights')renderInsights();
-}
+/* ---------- Only the shadowing view remains ---------- */
+document.body.classList.add('mod-listen');
 
 /* ---------- Cached episode units ---------- */
 const EP_CACHE={};
@@ -1200,7 +1182,7 @@ function renderExpressions(){
     const m=document.createElement('div');m.className='empty';m.textContent='仅显示前 120 条，可用搜索或分类缩小范围';grid.append(m);
   }
 }
-$('expSearch').addEventListener('input',()=>{expQuery=$('expSearch').value;renderExpressions()});
+if($('expSearch'))$('expSearch').addEventListener('input',()=>{expQuery=$('expSearch').value;renderExpressions()});
 
 /* ================= Phase 3: AI Tech Cognition ================= */
 const INS_TABS=[['summary','本期摘要'],['takeaways','核心要点'],['concepts','AI 概念'],['vocab','关键术语'],['perspectives','多方观点'],['opportunities','商业机会'],['critical','批判思考'],['means','与我有关'],['notes','我的笔记']];
@@ -1414,7 +1396,6 @@ viewHome.classList.add('hidden');
 viewChannel.classList.add('hidden');
 viewPractice.classList.remove('hidden');
 loadEpisode(episode.id);
-setModule('listen');
 $('backToChannelBtn').onclick=()=>location.href=(personalMode?'../'+channel.slug+'/':'../')+'index.html#'+episode.id;
 $('navHomeBtn').onclick=()=>location.href=personalMode?'../index.html':'../../index.html';
 sel.replaceChildren(...playlist.map((ep,i)=>new Option(epPrefix(channel.id)+String(i+1).padStart(2,'0')+' · '+ep.title.slice(0,40), ep.id)));

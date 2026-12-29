@@ -347,24 +347,9 @@ html[data-theme="dark"] .toast{background:rgba(245,245,247,.92);color:#1d1d1f}
   .audio-alert{top:-44px;left:10px;right:10px}
 }
 
-/* ================= Core Modules: Listen / Expressions / Insights ================= */
-.module-bar{height:56px;flex:none;display:flex;align-items:center;justify-content:center;padding:0 18px;
-  background:var(--topbar);border-bottom:1px solid var(--line);z-index:18;position:relative;
-  -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
-.mod-tabs{display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;background:var(--fill);
-  width:100%;max-width:342px}
-.mod-btn{flex:1;height:32px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:600;color:var(--ink-2);
-  white-space:nowrap;letter-spacing:.01em;transition:background .22s,color .22s,box-shadow .22s}
-.mod-btn:hover{color:var(--ink)}
-.mod-btn.on{background:var(--seg-on);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.03)}
-html[data-theme="dark"] .mod-btn.on{background:#525255;box-shadow:none}
-body:not(.mod-listen) .layout{grid-template-columns:minmax(0,1fr)}
-body:not(.mod-listen) .sidebar{display:none}
+/* ================= Shadowing view ================= */
 .audio-alert{top:calc(100% + 8px);z-index:26}
 .mod-view{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
-.mod-wrap{max-width:900px;width:100%;margin:0 auto;padding:28px 32px 130px;overflow-y:auto;flex:1;min-height:0}
-.mod-wrap::-webkit-scrollbar{width:10px}
-.mod-wrap::-webkit-scrollbar-thumb{background:rgba(120,120,128,.34);border-radius:99px;border:3px solid transparent;background-clip:content-box}
 .mod-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;margin-bottom:20px;flex-wrap:wrap}
 .mod-title{font-size:26px;font-weight:700;letter-spacing:-.032em;margin:0;line-height:1.16}
 .mod-sub{font-size:13px;color:var(--muted);margin:8px 0 0;line-height:1.55;max-width:600px}
@@ -428,21 +413,7 @@ html[data-theme="dark"] .badge.formal{color:#6ee787}
 .exp-actions .ghost-btn{height:28px;padding:0 9px;font-size:11.5px;border-radius:9px}
 
 @media(max-width:960px){
-  .module-bar{height:50px;padding:0 14px}
-  .mod-tabs{max-width:none}
-  .mod-btn{height:30px;font-size:12.5px;padding:0 10px}
-  .mod-wrap{padding:18px 16px 130px}
-  .mod-title{font-size:22px}
-  .mod-head{margin-bottom:16px;flex-wrap:nowrap;align-items:flex-start;gap:10px}
-  .mod-head>div{flex:1;min-width:0}
-  .card{padding:15px 16px;border-radius:18px}
-  .exp-grid{grid-template-columns:1fr}
   .audio-alert{top:calc(100% + 6px)}
-}
-@media(max-width:420px){
-  .mod-btn{font-size:12px;padding:0 8px}
-  .mod-title{font-size:21px}
-  .mod-sub{font-size:12.5px}
 }
 
 /* ================= Phase 3: AI Tech Cognition ================= */

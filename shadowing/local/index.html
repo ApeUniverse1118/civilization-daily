@@ -75,7 +75,7 @@
       <div class="brand-mark">MG</div>
       <div>
         <div class="brand-title">Machine Gods</div>
-        <div class="brand-sub">NPR 科技播客 · 精听 · 表达 · 认知</div>
+        <div class="brand-sub">NPR 科技播客 · 逐词同步跟读</div>
       </div>
     </div>
     <div class="top-actions"><button aria-label="返回首页" class="icon-btn nav-home" id="navHomeBtn" title="返回首页" type="button">⌂</button>
@@ -86,14 +86,6 @@
       </button>
     </div>
   </header>
-  <nav aria-label="学习模块" class="module-bar" id="moduleBar">
-    <div aria-label="学习模块" class="mod-tabs" role="tablist">
-    <button aria-selected="true" class="mod-btn on" data-mod="listen" role="tab" type="button">跟读</button>
-    <button aria-selected="false" class="mod-btn" data-mod="expressions" role="tab" type="button">表达</button>
-    <button aria-selected="false" class="mod-btn" data-mod="insights" role="tab" type="button">认知</button>
-    </div>
-  </nav>
-
   <div class="layout">
     <aside class="sidebar" id="sidebar">
       <div class="episode-card">
@@ -221,36 +213,6 @@
         <div class="transcript-inner" id="transcriptInner"></div>
       </div>
       </div>
-
-      <div class="mod-view hidden" id="viewExpressions">
-        <div class="mod-wrap">
-          <div class="mod-head"><div><h2 class="mod-title">地道表达库</h2>
-            <p class="mod-sub">汇总十期节目全部文化注解，按使用场景分类，保留原声出处与实用案例。</p></div>
-            <span class="badge" id="expCount"></span></div>
-          <div class="exp-toolbar">
-            <input class="exp-search" id="expSearch" placeholder="搜索表达、中文、文化背景或例句…" type="search">
-          </div>
-          <div class="pill-row" id="expScenes" style="margin-bottom:14px"></div>
-          <div class="exp-grid" id="expGrid"></div>
-        </div>
-      </div>
-
-      <div class="mod-view hidden" id="viewInsights">
-        <div class="mod-wrap">
-          <div class="mod-head"><div><h2 class="mod-title">AI 科技认知</h2>
-            <p class="mod-sub">每期 8 个结构化分析视角 + 个人判断笔记；严格区分证据等级，每条附可回听的原音时间锚点。</p></div>
-            <span class="badge" id="insEpBadge"></span></div>
-          <div class="ins-tabs" id="insTabs"></div>
-          <div class="ins-legend" id="insLegend">
-            <span class="ins-kind fact" title="与本期原音/字幕逐句核对一致，可点时间锚点回听">已核实事实</span>
-            <span class="ins-kind view" title="节目中主持人或嘉宾明确表达的判断/预测">原始观点</span>
-            <span class="ins-kind infer" title="基于节目信息做的结构化延展，非节目原话，需自行验证">AI 推论</span>
-            <span>· 点击 ↗ 时间码可立即跳转回听</span>
-          </div>
-          <div id="insBody"></div>
-        </div>
-      </div>
-    
 
 </main>
   </div>
