@@ -1,5 +1,5 @@
 'use strict';
-function startStudio({episode,channel,playlist,terms,insight},personalMode=false){
+function startStudio({episode,channel,playlist,terms,insight,embed=''},personalMode=false){
 const pageNumber=playlist.findIndex(x=>x.id===episode.id)+1;
 const LESSONS=channel.id==='machine-gods'?[episode]:[];
 const CHINESE_SPEECHES=channel.id==='chinese-speeches'?[episode]:[];
@@ -194,6 +194,7 @@ function showAudioError(msg,canRetry){
 }
 function hideAudioError(){const el=$('audioAlert');if(el)el.classList.add('hidden')}
 let audioLocalUrl=null,audioAutoRetry=0,audioAltOn=false,stopProbe=null;
+let audioRetryTimer2=null,audioRetryTimer3=null,audioRecovered=false;
 function audioLimitMs(){
   return LESSON?.channelId==='english-speeches'?45000:audioCheck.limit;
 }
@@ -213,10 +214,18 @@ function audioFail(msg){
   const box=$('audioCheck');if(box)box.open=true;
 }
 audio.addEventListener('error',()=>{
+  const keep=audio.currentTime;
   if(!audioAutoRetry&&!audioLocalUrl&&!audioAltOn){
     audioAutoRetry=1;
     audioReport('原声连接异常，正在自动重试一次…','warn');
-    setTimeout(()=>{if(audio.error){audio.load();audio.play().catch(()=>{})}},600);
+    setTimeout(()=>{
+      if(!audio.error)return;
+      audio.addEventListener('loadedmetadata',function restoreAfterRetry(){
+        audio.removeEventListener('loadedmetadata',restoreAfterRetry);
+        if(keep>0&&keep<audio.duration-1)audio.currentTime=keep;
+      },{once:true});
+      audio.load();audio.play().catch(()=>{});
+    },600);
     return;
   }
   const code=audio.error?audio.error.code:0;
@@ -231,6 +240,22 @@ $('audioAltBtn').addEventListener('click',()=>{
   stopProbe?.();audioAltOn=true;audio.src=LESSON.backupAudioUrl;audio.load();
   audioReport('已切换至已核验的备用来源。','ok');
 });
+if(embed&&/^https:\/\/www\.npr\.org\/player\/embed\/[a-z0-9-]+\/[a-z0-9-]+$/.test(embed)){
+  const host=$('audioCheck').querySelector('.audio-check-btns')||$('audioCheck');
+  const btn=document.createElement('button');
+  btn.type='button';btn.className='mini-btn';btn.id='audioEmbedBtn';btn.textContent='NPR 官方播放器';
+  const dlg=document.createElement('dialog');dlg.className='nprDialog';
+  dlg.innerHTML='<div class="row"><strong>NPR · 官方播放器</strong><button type="button" class="mini-btn">关闭 ×</button></div><p>若无法加载，请关闭此窗口并使用原声跟读。</p>';
+  dlg.querySelector('button').onclick=()=>dlg.close();
+  dlg.onclose=()=>dlg.querySelector('iframe')?.remove();
+  btn.onclick=()=>{
+    audio.pause();stopProbe?.();
+    const frame=document.createElement('iframe');
+    frame.src=embed;frame.title='NPR embedded audio player';frame.height=290;frame.width='100%';
+    dlg.append(frame);dlg.showModal();
+  };
+  host.append(btn);$('audioCheck').append(dlg);
+}
 $('audioLocalBtn').addEventListener('click',()=>$('audioLocalFile').click());
 $('audioLocalFile').addEventListener('change',e=>{
   const f=e.target.files&&e.target.files[0];e.target.value='';
@@ -277,14 +302,32 @@ audio.addEventListener('loadedmetadata',()=>{
   }
   if(!posRestored&&state.pos>0&&state.pos<dur-3){posRestored=true;seek(state.pos,false)}
 });
+function clearAudioWaitTimers(){
+  clearTimeout(audioRetryTimer);clearTimeout(audioRetryTimer2);clearTimeout(audioRetryTimer3);
+}
 audio.addEventListener('waiting',()=>{
-  clearTimeout(audioRetryTimer);
+  clearAudioWaitTimers();
   const limit=audioLimitMs();
   audioRetryTimer=setTimeout(()=>{
+    if(audio.readyState<2&&!audio.paused)audioReport('网络连接较慢，正在缓冲原声，请稍候…','warn');
+  },8000);
+  audioRetryTimer2=setTimeout(()=>{
+    if(audio.readyState>=2||audio.paused||audioRecovered)return;
+    audioRecovered=true;
+    const keep=audio.currentTime;
+    audioReport('连接中断，正在自动恢复原声…','warn');
+    audio.addEventListener('loadedmetadata',function restoreAfterDrop(){
+      audio.removeEventListener('loadedmetadata',restoreAfterDrop);
+      if(keep>0&&keep<audio.duration-1)audio.currentTime=keep;
+    },{once:true});
+    audio.load();audio.play().catch(()=>{});
+  },20000);
+  audioRetryTimer3=setTimeout(()=>{
     if(audio.readyState<2&&!audio.paused)audioFail('音频加载超过 '+Math.round(limit/1000)+' 秒，可重新加载、检测原声或选择同版本地音频。');
   },limit);
 });
-audio.addEventListener('playing',()=>{clearTimeout(audioRetryTimer);hideAudioError()});
+audio.addEventListener('playing',()=>{clearAudioWaitTimers();audioRecovered=false;hideAudioError();if($('audioReport').classList.contains('warn'))audioReport('当前来源：'+audioSourceName()+'。')});
+audio.addEventListener('pause',clearAudioWaitTimers);
 audio.addEventListener('stalled',()=>{if(audio.readyState<2&&!audio.paused)showAudioError('连接较慢，正在继续缓冲。',false)});
 audio.addEventListener('ended',()=>{
   renderPlayBtn();$('shadowStatus').classList.add('hidden');

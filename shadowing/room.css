@@ -652,3 +652,8 @@ html[data-theme="dark"]{
 #savedShelf a{color:var(--accent-ink);text-decoration:none}
 #savedShelf button{font:inherit;cursor:pointer;color:var(--ink-2);background:none;border:0;padding:4px 0}
 #savedShelf :is(a,button):hover{text-decoration:underline}
+.nprDialog{color:var(--ink);width:min(720px,96%);border:0;border-radius:18px;padding:20px;background:var(--surface)}
+.nprDialog::backdrop{background:#0b2d24aa}
+.nprDialog iframe{border:0;width:100%}
+.nprDialog .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.nprDialog p{font-size:13px;line-height:1.7;color:var(--ink-2);margin:10px 0}

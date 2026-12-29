@@ -156,10 +156,15 @@ const studyShelf=(()=>{
     const playlist=library.list.filter(r=>r.channel===channel.id).sort((a,b)=>b.date.localeCompare(a.date));
     const words=new Set(episode.segments.flatMap(s=>(s.notes||[]).map(n=>n.term.toLowerCase())));
     const terms=Object.fromEntries(Object.entries(library.terms).filter(([k])=>words.has(k)));
-    const css=document.createElement('link');css.rel='stylesheet';css.href='../room.css?v=4';
+    const css=document.createElement('link');css.rel='stylesheet';css.href='../room.css?v=5';
     await new Promise((resolve,reject)=>{
       css.onload=resolve;css.onerror=reject;document.head.append(css);
     });
+    const mediaHost=practiceLibrary?.[id]?.link&&new URL(practiceLibrary[id].link).hostname;
+    if(mediaHost&&/^(npr\.simplecastaudio\.com|alicdn\.yixi\.tv)$/.test(mediaHost)){
+      const pre=document.createElement('link');pre.rel='preconnect';pre.href='https://'+mediaHost;pre.crossOrigin='anonymous';
+      document.head.append(pre);
+    }
     document.getElementById('basicStyle').disabled=true;
     document.title=episode.title+' · 个人跟读室';
     document.body.replaceChildren(shell.content.cloneNode(true));
@@ -171,7 +176,7 @@ const studyShelf=(()=>{
     signOut.onclick=()=>{if(typeof access!=='undefined'&&access.lock)access.lock()};
     shelf.append(home,signOut);forgetControl(shelf);
     document.getElementById('epSource').after(shelf);
-    startStudio({episode,channel,playlist,terms,insight:library.insights[id]},true);
+    startStudio({episode,channel,playlist,terms,insight:library.insights[id],embed:practiceLibrary?.[id]?.embed||''},true);
     return true;
   }
   window.addEventListener('storage',e=>{if(e.key==='shadowing-shelf-change'||e.key===null)location.reload()});
