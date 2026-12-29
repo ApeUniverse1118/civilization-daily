@@ -6,16 +6,20 @@ const access=(()=>{
  const encoder=new TextEncoder();
  let cached;
  async function download(){
-   const controller=new AbortController();
-   const timeout=setTimeout(()=>controller.abort(),45000);
-   try{
-     const response=await fetch('library.bin?v='+digest,{credentials:'omit',redirect:'error',signal:controller.signal});
-     if(!response.ok)throw Error();
-     const bytes=new Uint8Array(await response.arrayBuffer());
-     if(bytes.length<32||bytes.length>16000000||bytes[0]!==83||bytes[1]!==77||bytes[2]!==49||bytes[3]!==0)throw Error();
-     return bytes;
-   }catch{throw Error('课程包加载失败，请检查网络后重试。')}
-   finally{clearTimeout(timeout)}
+   let lastError;
+   for(let attempt=0;attempt<2;attempt++){
+     const controller=new AbortController();
+     const timeout=setTimeout(()=>controller.abort(),90000);
+     try{
+       const response=await fetch('library.bin?v='+digest,{credentials:'omit',redirect:'error',signal:controller.signal});
+       if(!response.ok)throw Error();
+       const bytes=new Uint8Array(await response.arrayBuffer());
+       if(bytes.length<32||bytes.length>16000000||bytes[0]!==83||bytes[1]!==77||bytes[2]!==49||bytes[3]!==0)throw Error();
+       return bytes;
+     }catch(e){lastError=e}
+     finally{clearTimeout(timeout)}
+   }
+   throw lastError;
  }
  async function open(record){
    const bytes=record.version===digest&&record.bytes?record.bytes:(cached||=await download());
@@ -68,6 +72,7 @@ const access=(()=>{
      if(!/^[A-F0-9]{32}$/.test(code)){report.textContent='请检查授权码，需包含 8 组，每组 4 位。';return}
      const remember=$('trust').checked;
      submit.disabled=true;submit.textContent='正在打开课程…';report.textContent='';
+     const slowNote=setTimeout(()=>{if(submit.disabled)report.textContent='首次加载课程包（约 1 MB），请保持网络畅通…'},6000);
      try{
        const secret=await crypto.subtle.importKey('raw',Uint8Array.from(code.match(/../g),x=>parseInt(x,16)),'AES-GCM',false,['decrypt']);
        const {library,record}=await open({secret});
@@ -86,7 +91,7 @@ const access=(()=>{
      }catch(error){
        report.textContent=error.message.startsWith('课程包加载')?error.message:'未能解锁，请检查授权码或刷新页面后重试。';
        field.select();
-     }finally{submit.disabled=false;submit.textContent='进入跟读室　→'}
+     }finally{clearTimeout(slowNote);submit.disabled=false;submit.textContent='进入跟读室　→'}
    };
  }
  async function start(id){
