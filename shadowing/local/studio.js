@@ -5,6 +5,7 @@ const studyShelf=(()=>{
   const tableNames=['LESSONS','CHINESE_SPEECHES','ENGLISH_SPEECHES','CURATED','INSIGHTS'];
   const shell=document.getElementById('studioShell');
   const key='personal-v1';
+  const cacheKey='public-library-v1';
   const status='当前浏览器 · 完整跟读库';
   const mismatch='备份版本不匹配。请使用对应版本的 WorkBuddy 网页备份，或选择「仅本次载入」。';
   function storage(action,raw,storeKey=key){
@@ -27,9 +28,18 @@ const studyShelf=(()=>{
   }
   const timed=(p,ms=2500)=>Promise.race([p,new Promise((_,reject)=>setTimeout(()=>reject(Error('读取超时')),ms))]);
   async function forgetAccess(){
+    await storage('delete',undefined,cacheKey);
     await storage('delete',undefined,key);
     localStorage.removeItem('shadowing-shelf-change');
     localStorage.setItem('shadowing-shelf-change',String(Date.now()));
+  }
+  async function cachedLibrary(){
+    const raw=await timed(storage('get',undefined,cacheKey));
+    if(!raw)return;
+    try{return await verify(raw)}catch{return}
+  }
+  function saveLibrary(raw){
+    return storage('put',raw,cacheKey);
   }
   function extract(text){
     const lines=text.split(/\r?\n/);
@@ -165,5 +175,5 @@ const studyShelf=(()=>{
   }
   window.addEventListener('storage',e=>{if(e.key==='shadowing-shelf-change'||e.key===null)location.reload()});
   window.addEventListener('pageshow',e=>{if(e.persisted&&document.getElementById('forgetShelf'))location.reload()});
-  return {choose,read,mount,links,forgetControl,verify,forgetAccess};
+  return {choose,read,mount,links,forgetControl,verify,forgetAccess,cachedLibrary,saveLibrary};
 })();

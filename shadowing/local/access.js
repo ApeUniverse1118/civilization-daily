@@ -15,7 +15,7 @@ const access=(()=>{
   let lastError;
   for(let attempt=0;attempt<3;attempt++){
    const controller=new AbortController();
-   const timeout=setTimeout(()=>controller.abort(),120000);
+   const timeout=setTimeout(()=>controller.abort(),180000);
    try{
     const response=await fetch('library.jsonl.gz?v='+digest,{credentials:'omit',redirect:'error',signal:controller.signal});
     if(!response.ok||!response.body)throw Error();
@@ -38,7 +38,8 @@ const access=(()=>{
  async function load(){
   const bytes=cached||=await download();
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-  return studyShelf.verify(await new Response(stream).text());
+  const raw=await new Response(stream).text();
+  return {library:await studyShelf.verify(raw),raw};
  }
  function failed(id,problem){
   const selection=Object.hasOwn(practiceLibrary,id)?practiceLibrary[id]:null;
@@ -56,9 +57,15 @@ const access=(()=>{
   $('enter').onclick=()=>{cached=undefined;start(id)};
  }
  async function start(id){
-  showLoading(0,0);
   let library,problem='';
-  try{library=await load()}catch(e){problem='课程加载失败，请检查网络后重试。'}
+  try{library=await studyShelf.cachedLibrary()}catch{}
+  if(!library){
+   showLoading(0,0);
+   try{
+    const result=await load();library=result.library;
+    studyShelf.saveLibrary(result.raw).catch(()=>{});
+   }catch(e){problem='课程加载失败，请检查网络后重试。'}
+  }
   if(!library){failed(id,problem);return}
   if(id&&await studyShelf.mount(library,id))return;
   studyShelf.links(main,library);
