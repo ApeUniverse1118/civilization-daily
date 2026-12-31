@@ -40,10 +40,10 @@
   }
  }
  const task=warm().catch(()=>{});
- // Hold "开始跟读" clicks briefly while the background download finishes,
- // so the reader opens from cache instead of showing a download screen.
+ // Hold channel-card and "开始跟读" clicks briefly while the background
+ // download finishes, so navigation never aborts an in-flight warmup.
  document.addEventListener('click',e=>{
-  const a=e.target.closest('a.btn.practice');
+  const a=e.target.closest('a.btn.practice, a.card');
   if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target==='_blank')return;
   e.preventDefault();
   Promise.race([task,new Promise(r=>setTimeout(r,6000))]).then(()=>{location.href=a.href});
