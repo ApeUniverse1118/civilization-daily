@@ -60,6 +60,18 @@ const access=(()=>{
   let library,problem='';
   try{library=await studyShelf.cachedLibrary()}catch{}
   if(!library){
+   // A channel page may still be warming the shared cache. Wait briefly so we
+   // reuse that download instead of fetching the same 1.24 MB file twice.
+   let warm=0;
+   try{warm=Number(sessionStorage.getItem('shadowing-warm')||0)}catch{}
+   if(warm&&Date.now()-warm<30000){
+    for(let i=0;i<30&&!library;i++){
+     await new Promise(r=>setTimeout(r,250));
+     try{library=await studyShelf.cachedLibrary()}catch{}
+    }
+   }
+  }
+  if(!library){
    showLoading(0,0);
    try{
     const result=await load();library=result.library;
