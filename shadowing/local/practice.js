@@ -39,7 +39,7 @@ function setupPractice(ep,rows,suspend){
     tag.textContent='片段 '+(start+1)+' – '+end+'　·　'+clock(ep.times[start][0]/100)+' 至 '+clock(ep.times[end-1][1]/100);
   }
   extras.innerHTML='<div class="practiceLinks">'+ext(ep.transcript||ep.source,npr?'NPR 文稿':(en?'TED 原页':'一席原页'))+'</div>'+
-    '<p class="guidance">已启用个人授权码自动解锁完整课程：输入一次授权码即可打开原文、逐词高亮与中英对照，无需选择文件。</p>';
+    '<p class="guidance">完整原文、逐词高亮与中英对照已直接开放：<a href="../local/index.html?episode='+ep.id+'">进入完整跟读 →</a> 无需授权码或导入文件。</p>';
   const links=extras.querySelector('.practiceLinks');
   personal(links,$('hint'),ep);
   extras.prepend(links.querySelector('section'));

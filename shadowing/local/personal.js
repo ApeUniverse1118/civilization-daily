@@ -1,7 +1,7 @@
 /* Read the user's existing snapshot strictly as data. Never evaluate its markup. */
 function personal(container,report,chosen=null){
  const row=document.createElement('section');
- row.innerHTML='<h2>个人跟读库（备用）</h2><p>主流程请使用个人授权码自动解锁完整课程，无需选择文件。以下仅用于没有授权码时临时读取自己的 WorkBuddy V35 备份。</p><div class="foot"><button class="upload" id="chooseSnapshot">仅本次载入</button></div><div id="privateList"></div>';
+ row.innerHTML='<h2>个人跟读库（备用）</h2><p>完整课程已直接开放，无需授权码或选择文件。以下仅用于临时读取自己的其他版本 WorkBuddy 备份。</p><div class="foot"><button class="upload" id="chooseSnapshot">仅本次载入</button></div><div id="privateList"></div>';
  if(chosen)row.innerHTML='<button class="upload" id="chooseSnapshot">仅本次载入</button><div id="privateList" hidden></div>';
  container.append(row);
  studyShelf.choose(chosen?row:row.querySelector('.foot'),report,chosen);
