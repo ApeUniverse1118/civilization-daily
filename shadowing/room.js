@@ -13,7 +13,7 @@ const viewHome=$('viewHome'), viewChannel=$('viewChannel'), viewPractice=$('view
 let routeReady=false;
 const audio=$('audio'), transcript=$('transcript'), inner=$('transcriptInner');
 const LS='mg-shadow-studio-v1';
-const db=Object.assign({theme:'light',lastEpisode:null,showCn:true,showNotes:true,eps:{}},
+const db=Object.assign({theme:'dark',lastEpisode:null,showCn:true,showNotes:true,eps:{}},
   (()=>{try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){return {}}})());
 let LESSON=null, state=null;
 
@@ -406,16 +406,20 @@ let AB={a:null,b:null};
 const SPEEDS=[0.5,0.65,0.75,0.8,0.9,1,1.1,1.15,1.25,1.3,1.5];
 function applyTheme(t){
   document.documentElement.dataset.theme=t;
-  $('themeBtn').innerHTML=t==='dark'
+  const icon=t==='dark'
     ?'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'
     :'<svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>';
-  document.querySelector('meta[name="theme-color"]').content=t==='dark'?'#000000':'#f5f5f7';
+  $('themeBtn').innerHTML=icon;
+  const homeBtn=$('homeThemeBtn');if(homeBtn)homeBtn.innerHTML=icon;
+  document.querySelector('meta[name="theme-color"]').content=t==='dark'?'#0b1426':'#f5ecd8';
 }
-applyTheme(db.theme||'light');
-$('themeBtn').addEventListener('click',()=>{
+applyTheme(db.theme||'dark');
+function toggleTheme(){
   const t=document.documentElement.dataset.theme==='dark'?'light':'dark';
   applyTheme(t);db.theme=t;save();
-});
+}
+$('themeBtn').addEventListener('click',toggleTheme);
+$('homeThemeBtn')?.addEventListener('click',toggleTheme);
 function fmtSpeed(v){return (Math.abs(v-1)<.001?'1.0':String(v))+'×'}
 function setSpeed(v){
   audio.playbackRate=v;state.speed=v;
@@ -1040,12 +1044,14 @@ function tick(){
 }
 requestAnimationFrame(tick);
 audio.addEventListener('play',renderPlayBtn);
+audio.addEventListener('play',()=>document.body.classList.add('playing'));
 audio.addEventListener('play',()=>{
   if(!lockMedia||db.lockTip||!window.matchMedia||!matchMedia('(pointer:coarse)').matches)return;
   db.lockTip=true;save();
   toast('锁屏字幕已开启：最小化后在通知栏 / 锁屏查看当前句');
 });
 audio.addEventListener('pause',renderPlayBtn);
+audio.addEventListener('pause',()=>document.body.classList.remove('playing'));
 audio.addEventListener('timeupdate',()=>{state.pos=audio.currentTime;save()});
 audio.addEventListener('seeked',()=>{focusSent=sentenceAt(audio.currentTime);updateUI(true)});
 

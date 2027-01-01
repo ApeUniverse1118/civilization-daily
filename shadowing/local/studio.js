@@ -170,7 +170,7 @@ const studyShelf=(()=>{
     const catalog=playlist.map(r=>library.byId.get(r.id)).filter(Boolean);
     const words=new Set(episode.segments.flatMap(s=>(s.notes||[]).map(n=>n.term.toLowerCase())));
     const terms=Object.fromEntries(Object.entries(library.terms).filter(([k])=>words.has(k)));
-    const css=document.createElement('link');css.rel='stylesheet';css.href='../room.css?v=5';
+    const css=document.createElement('link');css.rel='stylesheet';css.href='../room.css?v=6';
     await new Promise((resolve,reject)=>{
       css.onload=resolve;css.onerror=reject;document.head.append(css);
     });
