@@ -27,9 +27,26 @@ const studyShelf=(()=>{
     });
   }
   const timed=(p,ms=2500)=>Promise.race([p,new Promise((_,reject)=>setTimeout(()=>reject(Error('读取超时')),ms))]);
+  function allKeys(){
+    return new Promise((resolve,reject)=>{
+      const open=indexedDB.open('shadowing-library',1);
+      open.onupgradeneeded=()=>open.result.createObjectStore('materials');
+      open.onblocked=open.onerror=()=>reject(Error('浏览器储存空间不可用。'));
+      open.onsuccess=()=>{
+        const db=open.result;
+        try{
+          const req=db.transaction('materials','readonly').objectStore('materials').getAllKeys();
+          req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error);
+        }catch(e){reject(e)}finally{db.close()}
+      };
+    });
+  }
   async function forgetAccess(){
     await storage('delete',undefined,cacheKey);
     await storage('delete',undefined,key);
+    try{
+      for(const k of await allKeys())if(String(k).startsWith('public-episode-v1:'))await storage('delete',undefined,k);
+    }catch{}
     localStorage.removeItem('shadowing-shelf-change');
     localStorage.setItem('shadowing-shelf-change',String(Date.now()));
   }
@@ -175,5 +192,6 @@ const studyShelf=(()=>{
   }
   window.addEventListener('storage',e=>{if(e.key==='shadowing-shelf-change'||e.key===null)location.reload()});
   window.addEventListener('pageshow',e=>{if(e.persisted&&document.getElementById('forgetShelf'))location.reload()});
-  return {choose,read,mount,links,forgetControl,verify,forgetAccess,cachedLibrary,saveLibrary};
+  return {choose,read,mount,links,forgetControl,verify,forgetAccess,cachedLibrary,saveLibrary,
+    cachedText:k=>timed(storage('get',undefined,k)),saveText:(k,text)=>storage('put',text,k)};
 })();

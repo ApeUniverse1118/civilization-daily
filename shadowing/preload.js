@@ -39,13 +39,7 @@
    try{sessionStorage.removeItem(warmFlag)}catch{}
   }
  }
- const task=warm().catch(()=>{});
- // Hold channel-card and "开始跟读" clicks briefly while the background
- // download finishes, so navigation never aborts an in-flight warmup.
- document.addEventListener('click',e=>{
-  const a=e.target.closest('a.btn.practice, a.card');
-  if(!a||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target==='_blank')return;
-  e.preventDefault();
-  Promise.race([task,new Promise(r=>setTimeout(r,6000))]).then(()=>{location.href=a.href});
- });
+ // Never delay navigation: each lesson opens from its own small verified
+ // package, while this full-library warmup fills the cache in the background.
+ warm().catch(()=>{});
 })();
